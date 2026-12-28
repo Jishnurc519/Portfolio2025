@@ -1,5 +1,5 @@
 // Sand Wars: every model is built here from simple solids, then merged into one mesh per part. Forward is +x.
-const C = { hull: 0xb3aa98, dark: 0x4c4e54, steel: 0x8a8d92, track: 0x26262a, glass: 0x1d3a44, conc: 0xa8a198, conc2: 0x85807a, warn: 0xd9a21c, glow: 0x9ffcf0, skin: 0x574a3c, wood: 0x7d5c3e, cloth: 0xb79f7a, lamp: 0xffdf9e, red: 0xff4a35, panel: 0x16284f, lith: 0x2fd3c2 };
+const C = { hull: 0x6d6a66, dark: 0x1d1d20, steel: 0x77797d, track: 0x101012, glass: 0x140809, conc: 0x504d4b, conc2: 0x302e2e, warn: 0x9c1a10, glow: 0xff5326, skin: 0x3a322d, wood: 0x2e2420, cloth: 0x544b44, lamp: 0xff8a4a, red: 0xff2412, panel: 0x0c0d12, lith: 0xc9d86a };
 const X9 = Math.PI / 2;
 Object.assign(MAT, { [C.track]: [.95, 0, 0, 1], [C.dark]: [.55, .6, 0, 0], [C.steel]: [.42, .85, 0, 0], [C.glass]: [.12, .4, .0, 1], [C.conc]: [.9, 0, 0, 2], [C.conc2]: [.92, 0, 0, 2], [C.glow]: [.3, 0, 1, 1], [C.warn]: [.6, .1, 0, 0], [C.skin]: [.85, 0, 0, 3], [C.wood]: [.9, 0, 0, 3], [C.cloth]: [.95, 0, 0, 3], [C.lamp]: [.4, 0, 1.6, 1], [C.red]: [.4, 0, 1.2, 1], [C.panel]: [.18, .55, 0, 1], [C.lith]: [.15, 0, .5, 1] });
 const wheels = (xs, z, r) => [['b', Math.max(...xs) - Math.min(...xs) + r, .06, z * 1.5, (Math.max(...xs) + Math.min(...xs)) / 2, r, 0, C.dark], ...xs.flatMap(x => [z, -z].flatMap(k => [['c', r, .15, r, x, r, k, C.track, X9], ['c', r * .55, .17, r * .55, x, r, k, C.steel, X9], ['c', r * .2, .2, r * .2, x, r, k, C.dark, X9], ['b', r * 2.3, .035, .19, x, r * 2.12, k, C.dark]]))];
@@ -109,15 +109,17 @@ Object.assign(MODELS, {
   mast: T => [[['h', .42, .2, .5, 0, .1, 0, C.conc], ['c', .05, 2.8, .14, 0, 1.5, 0, C.steel], ['b', .5, .05, .05, 0, 2, 0, C.steel], ['b', .05, .05, .5, 0, 2.4, 0, C.steel], ['c', .3, .08, .06, .16, 1.6, 0, T, 0, 0, -1], ['s', .08, 1, 1, 0, 2.95, 0, 0xff6a4d]]],
   clinic: T => [[...slab(1.9, 1.9), ['b', 1.5, .7, 1.2, 0, .5, -.1, 0xf2ebe4], ['b', 1.56, .08, 1.26, 0, .88, -.1, T], ['b', .6, .04, .18, 0, .95, -.1, C.lith], ['b', .18, .04, .6, 0, .95, -.1, C.lith], ['b', .3, .4, .04, 0, .38, .51, C.dark]]],
 });
+// buttresses, stacks and teeth. Nothing here was built to be looked at
+const iron = (s, f) => { const e = s * .455, L = []; for (const [x, z] of [[-1, -1], [1, -1]]) L.push(['w', .24, 1.05 + s * .16, .24, x * e, .55, z * e, C.dark], ['b', .05, .34, .26, x * e, .72, z * e, C.red]); for (let i = 0; i < s; i++) L.push(['c', .055, 1.25 + (i % 2) * .4, .08, -e + .3 + i * .24, .85, -e, C.dark], ['c', .075, .08, .075, -e + .3 + i * .24, 1.42 + (i % 2) * .2, -e, C.steel]); const n = Math.round(s * 3.4); for (let i = 0; i < n; i++) L.push(['t', .045, .3 + (f === 2 ? .16 : 0), 0, -e + (i + .5) / n * e * 2, .28, e + .06, C.steel, .5]); return L; };
 // a corner detail that marks whose building it is
 const TRIM = [
-  (T, s) => [['c', .03, .9, .03, -s * .42, .6, s * .42, C.steel], ['s', .045, 1, 1, -s * .42, 1.06, s * .42, C.glow]],
-  (T, s) => [['c', .1, 1.1, .13, -s * .42, .6, s * .4, C.conc2], ['c', .12, .12, .12, -s * .42, 1.1, s * .4, T]],
-  (T, s) => [['t', .3, .5, 0, -s * .4, .36, s * .38, C.cloth], ['t', .1, .18, 0, -s * .4, .6, s * .38, T]],
+  (T, s) => [...iron(s, 0), ['c', .03, .9, .03, -s * .42, .6, s * .42, C.steel], ['s', .045, 1, 1, -s * .42, 1.06, s * .42, C.glow]],
+  (T, s) => [...iron(s, 1), ['c', .1, 1.1, .13, -s * .42, .6, s * .4, C.conc2], ['c', .12, .12, .12, -s * .42, 1.1, s * .4, T]],
+  (T, s) => [...iron(s, 2), ['t', .3, .5, 0, -s * .4, .36, s * .38, C.cloth], ['t', .1, .18, 0, -s * .4, .6, s * .38, T]],
 ];
 
 // ---------- finishing: paint schemes, stripes, hatches, lights and roof clutter added to every model ----------
-const PAINT = [0x4f6272, 0x564c44, 0x97784c, 0x8f877d]; // each side's service colour; the bright team colour stays on markings
+const PAINT = [0x2c3540, 0x2a2220, 0x2e2737, 0x4a4643]; // each side's service colour; the bright team colour stays on markings
 function blend(a, b, t) { const f = s => Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t); return f(16) << 16 | f(8) << 8 | f(0); }
 function dressUp(k, f, parts, first, T) {
   const blg = k in BUILDS, base = blend(PAINT[f], T, blg ? .5 : .5), out = []; let seed = k.length * 7 + f; const rn = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
@@ -128,7 +130,7 @@ function dressUp(k, f, parts, first, T) {
     if (s === 'c' && a > .2) out.push(['c', a * 1.012, Math.min(.1, b * .3), (c || a) * 1.012, x, y + b * .2, z, T]); });
   if (!blg) { const d = UNITS[k], H = parts.find(p => p[7] === T && (p[0] === 'w' || p[0] === 'b') && p[1] > .35);
     if (H && first && d && d.c === 'veh') { const [s, a, b, c, x, y] = H, w = s === 'w' ? .5 : .5, fx = x + a * w, up = y + b / 2;
-      for (const q of [1, -1]) out.push(['c', .04, .05, .045, fx - .015, y - b * .1, q * c * .36, C.lamp, 0, 0, -X9], ['b', .02, .035, .07, x - a * w - .005, y, q * c * .36, C.red], ['b', .12, .05, .03, x + a * .1, y + b * .08, q * c * .5, C.steel]);
+      for (const q of [1, -1]) out.push(['c', .04, .05, .045, fx - .015, y - b * .1, q * c * .36, C.lamp, 0, 0, -X9], ['b', .02, .035, .07, x - a * w - .005, y, q * c * .36, C.red], ['b', .12, .05, .03, x + a * .1, y + b * .08, q * c * .5, C.steel], ['c', .035, .3, .04, x - a * .5, up + .1, q * c * .3, C.track, 0, 0, .25]); for (const q of [-.32, -.11, .11, .32]) out.push(['t', .04, .2, 0, fx + .07, y - b * .2, q * c, C.steel, 0, 0, -X9]);
       out.push(['b', .14, .1, c * .36, x - a * .46, up - .03, -c * .16, C.cloth], ['c', .045, .22, .045, x - a * .47, up - .04, c * .22, C.dark, X9], ['c', .008, .62, .012, x - a * .4, up + .28, c * .3, C.track, 0, 0, .12], ['b', .16, .025, .14, x + a * .16, up - .005, c * .1, C.dark], ['b', .2, .012, .1, x - a * .3, up + .002, -c * .02, C.dark]); }
     if (H && !first && d && d.c === 'veh') { const [, a, b, c, x, y] = H, up = y + b / 2; out.push(['c', .075, .035, .085, x - a * .12, up + .01, c * .16, C.dark], ['c', .055, .02, .055, x - a * .12, up + .035, c * .16, C.steel], ['b', .05, .06, .05, x + a * .2, up + .02, -c * .18, C.glass], ['b', .1, .1, c * .7, x - a * .52, y, 0, C.cloth], ['c', .007, .5, .01, x - a * .3, up + .24, -c * .22, C.track, 0, 0, .15]); }
     if (d && d.c === 'air' && first) out.push(['s', .03, 1, 1, -.1, .22, 0, C.red], ['b', .02, .03, .03, .2, 0, .34, C.lamp]);

@@ -38,7 +38,7 @@ const BEATEN = ['You win the sky, Commander. Look after it.', 'I have checked th
 // ---------- audio: one mixer for effects, voices and music ----------
 const AUDIO = {
   ac: null, sfx: null, vox: null, mus: null, tag: null, want: '', cur: null, vol: 1, on: 1, n: 0,
-  LEN: { salt: 128 * 60 / 84, tern: 256 * 60 / 166, kiln: 192 * 60 / 102, drift: 224 * 60 / 112, table: 64 * 60 / 76, win: 0, lose: 0 },
+LEN: { salt: 128 * 60 / 122, table: 128 * 60 / 122, war: 128 * 60 / 122, win: 0, lose: 0 }, ph: 0, keep: {},
   start() { // iPhones mute web sound with the ringer switch unless the page says it is playing media
     if (!this.ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; const a = this.ac = new A(), c = a.createDynamicsCompressor(), g = v => { const n = a.createGain(); n.gain.value = v; return n; };
       c.threshold.value = -10; c.ratio.value = 5; c.connect(a.destination); this.sfx = g(1); this.vox = g(.9); this.mus = g(0); this.duck = g(1); const sh = a.createWaveShaper(), k = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; k[i] = Math.tanh(x * 2.1) * .8; } sh.curve = k; // a little drive, so small speakers can hear the low guns
@@ -50,11 +50,15 @@ const AUDIO = {
   // --- music: one looped track in memory at a time, faded across
   music(name, once) { if (this.want === name) return; this.want = name; this.once = once; this.play(); },
   level(v) { this.vol = v; if (this.mus) this.mus.gain.setTargetAtTime(v, this.ac.currentTime, .15); if (v) this.play(); else this.halt(.3); },
-  halt(t = 1.2) { const c = this.cur; if (!c) return; this.cur = null; const n = this.ac.currentTime; c.g.gain.cancelScheduledValues(n); c.g.gain.setValueAtTime(c.g.gain.value, n); c.g.gain.linearRampToValueAtTime(0, n + t); try { c.s.stop(n + t + .05); } catch (e) {} },
-  async play() { const a = this.ac, w = this.want; if (!a || a.state !== 'running' || !this.vol || this.cur?.k === w) return; if (!w) { this.halt(); return; } const id = ++this.n; let b;
-    try { const r = await fetch('music/' + w + '.mp3'); if (!r.ok) return; const d = await r.arrayBuffer(); if (id !== this.n || this.want !== w) return; b = await new Promise((ok, no) => { const p = a.decodeAudioData(d, ok, no); p && p.catch && p.catch(no); }); } catch (e) { return; }
-    if (id !== this.n || this.want !== w || !this.vol) return; this.halt(); const s = a.createBufferSource(), g = a.createGain(), n = a.currentTime, L = this.LEN[w]; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1, n + (L ? .8 : .05)); s.connect(g); g.connect(this.mus); if (L) { s.loop = true; s.loopStart = .2; s.loopEnd = .2 + L; } s.start(n, L ? .2 : 0); this.mus.gain.setTargetAtTime(this.vol, n, .1); this.cur = { k: w, s, g, t: n };
-    if (!L) s.onended = () => { if (this.cur?.s === s) { this.cur = null; this.want = ''; this.music(this.after || 'salt'); } }; },
+  halt(t = 1.2) { const c = this.cur; if (!c) return; this.cur = null; const n = this.ac.currentTime; c.g.gain.cancelScheduledValues(n); c.g.gain.setValueAtTime(c.g.gain.value, n); c.g.gain.linearRampToValueAtTime(0, n + t); for (const s of c.L) try { s.stop(n + t + .05); } catch (e) {} },
+  async load(f) { if (this.keep[f]) return this.keep[f]; const r = await fetch('music/' + f + '.mp3'); if (!r.ok) throw 0; const d = await r.arrayBuffer(); return this.keep[f] = await new Promise((ok, no) => { const p = this.ac.decodeAudioData(d, ok, no); p && p.catch && p.catch(no); }); },
+  // 'war-kiln' is three recordings on one clock: the deep floor, the pulse, and that side's metal
+  async play() { const a = this.ac, w = this.want; if (!a || a.state !== 'running' || !this.vol || this.cur?.k === w) return; if (!w) { this.halt(); return; } const id = ++this.n, war = w.startsWith('war-'), F = war ? ['deep', 'pulse', w.slice(4)] : [w]; let B; for (const k in this.keep) if (!F.includes(k)) delete this.keep[k];
+    try { B = await Promise.all(F.map(f => this.load(f))); } catch (e) { return; } if (id !== this.n || this.want !== w || !this.vol) return; this.halt(); const g = a.createGain(), n = a.currentTime + .05, L = this.LEN[war ? 'war' : w]; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(1, n + (L ? .8 : .03)); g.connect(this.mus); this.mus.gain.setTargetAtTime(this.vol, n, .1);
+    const G = [], S2 = B.map((b, i) => { const s = a.createBufferSource(), h = a.createGain(); s.buffer = b; h.gain.value = war ? this.MIX[this.ph][i] : 1; s.connect(h); h.connect(g); G.push(h); if (L) { s.loop = true; s.loopStart = .2; s.loopEnd = .2 + L; } s.start(n, L ? .2 : 0); return s; }); this.cur = { k: w, g, L: S2, G, t: n };
+    if (!L) S2[0].onended = () => { if (this.cur?.L === S2) { this.cur = null; this.want = ''; this.music(this.after || 'salt'); } }; },
+  MIX: [[1, 0, 0], [.8, .9, 0], [.3, .5, 1]],
+  phase(p) { if (p === this.ph) return; this.ph = p; const c = this.cur; if (!c || c.G.length < 3) return; const bar = 240 / 122, n = this.ac.currentTime, t = c.t + Math.ceil((n - c.t + .08) / bar) * bar; c.G.forEach((g, i) => { const v = this.MIX[p][i]; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.setTargetAtTime(v, t, v > g.gain.value ? .04 : 1.6); }); }, // up on the bar, down like a door closing
   // --- voices: vowels taken from the words themselves, pushed through two throats' worth of filter
   V: { vask: [178, 5.2, .1, 1.02, .2], rook: [148, 6.6, .3, 1.1, .1], oduya: [132, 8.2, .24, 1, .2], dray: [196, 5.6, .05, 1.08, .3], holm: [150, 5.4, .2, .9, .6], bo: [168, 9, .42, .98, .3], stahl: [78, 3.9, .16, .82, .5], sabe: [96, 3.8, .2, .92, .6], nuri: [246, 9.6, .5, 1.16, .2], quill: [186, 5.8, .28, 1.04, .1] },
   F: { a: [760, 1250], e: [500, 1850], i: [320, 2250], o: [470, 880], u: [340, 760] }, talkN: null,

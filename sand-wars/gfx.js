@@ -1,5 +1,5 @@
 // Sand Wars: materials, procedural textures and mesh building. Everything is generated here; no image files.
-const uni = { fogT: { value: null }, fogC: { value: new THREE.Color(0x100b11) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 },
+const uni = { fogT: { value: null }, fogC: { value: new THREE.Color(0x100b11) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, tg: { value: new THREE.Vector4(0, 0, 0, 6) },
   c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, k0: { value: new THREE.Color() }, k1: { value: new THREE.Color() }, k2: { value: new THREE.Color() }, k3: { value: new THREE.Color() }, wetC: { value: new THREE.Color() }, crack: { value: 1 }, sunD: { value: new THREE.Vector3(0, 1, 0) }, sunC: { value: new THREE.Color() } };
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 
@@ -29,6 +29,7 @@ function sprite(n, f) { const c = document.createElement('canvas'); c.width = c.
 function sprites() {
   const n = fbm(4, 4), m = fbm(5, 4);
   return {
+    blood: sprite(128, (x, y) => { const r = Math.hypot(x, y), an = Math.atan2(y, x), e = n(x * .5 + .5, y * .5 + .5), arm = Math.pow(.5 + .5 * Math.sin(an * 5 + e * 7), 3) * .42, d = r + (e - .5) * .55 - arm, a = sst(.62, .46, d), fl = m(x * 1.7 + .5, y * 1.7 + .5) > .66 && r < .95 ? sst(.95, .6, r) * .9 : 0, lump = sst(.62, .72, m(y * .9 + .5, x * .9 + .5)) * sst(.5, .2, r), k = .5 + .5 * e; return [(.25 - lump * .14) * k + .05, .012 + lump * .03, .014 + lump * .03, Math.max(a, fl) * .93]; }),
     smoke: sprite(128, (x, y) => { const r = Math.hypot(x, y), e = n(x * .5 + .5, y * .5 + .5), a = sst(1, .25, r + (e - .5) * 1.1), l = .62 + .38 * sst(.7, -.7, y * .8 + x * .4 + (e - .5) * 1.4); return [l, l, l, a * .85]; }),
     fire: sprite(128, (x, y) => { const r = Math.hypot(x, y), e = m(x * .5 + .5, y * .5 + .5), a = sst(1, .1, r + (e - .5) * 1.3); return [1, .5 + a * .5, .25 + a * a * .75, a]; }),
     glow: sprite(64, (x, y) => { const r = Math.hypot(x, y), a = Math.max(0, 1 - r); return [1, 1, 1, a * a * (.6 + .4 * a)]; }),
@@ -43,11 +44,11 @@ function sprites() {
 function skyEnv(s, night) { const sc = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 16), c = [], p = g.attributes.position, up = lin(s.top), hz = lin(s.hor), gd = lin(s.hg), k = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 10; y > 0 ? k.copy(hz).lerp(up, Math.pow(y, .55)) : k.copy(hz).lerp(gd, Math.min(1, -y * 5)).multiplyScalar(.8); c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const b = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshBasicMaterial({ color: lin(s.sun).multiplyScalar(night ? 2 : 6) })); b.position.set(...s.p).normalize().multiplyScalar(8); sc.add(b); const pm = new THREE.PMREMGenerator(R3), rt = pm.fromScene(sc, .03); pm.dispose(); return rt; }
 
 // ---------- shaders: built on three's standard material ----------
-const FOGV = '\nvec4 fw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;\n#endif\nfw=modelMatrix*fw;vF=fw.xz/mapN;vW=fw.xyz;';
+const FOGV = '\nvec4 fw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;\n#endif\nfw=modelMatrix*fw;vF=fw.xz/mapN;vW=fw.xyz;\nvec4 f0=vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\nf0=instanceMatrix*f0;\n#endif\nf0=modelMatrix*f0;vTg=fract(sin(dot(floor(f0.xz/3.)+tg.x*vec2(1.7,3.1),vec2(12.99,78.23)))*43758.55);';
 function fogify(m, more) {
   m.onBeforeCompile = s => { Object.assign(s.uniforms, uni);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vF;varying vec3 vW;uniform float mapN;').replace('#include <project_vertex>', '#include <project_vertex>' + FOGV);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vF;varying vec3 vW;uniform sampler2D fogT;uniform vec3 fogC;uniform float time;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat fs=texture2D(fogT,vF).r;float fg=dot(gl_FragColor.rgb,vec3(.3,.6,.1));gl_FragColor.rgb=mix(fogC,mix(vec3(fg)*vec3(.62,.66,.8),gl_FragColor.rgb,smoothstep(.45,.95,fs)),smoothstep(0.,1.,fs));');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vF;varying vec3 vW;varying float vTg;uniform float mapN;uniform vec4 tg;').replace('#include <project_vertex>', '#include <project_vertex>' + FOGV);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vF;varying vec3 vW;varying float vTg;uniform sampler2D fogT;uniform vec3 fogC;uniform float time;uniform vec4 tg;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat fs=texture2D(fogT,vF).r;float fg=dot(gl_FragColor.rgb,vec3(.3,.6,.1));gl_FragColor.rgb=mix(fogC,mix(vec3(fg)*vec3(.62,.66,.8),gl_FragColor.rgb,smoothstep(.45,.95,fs)),smoothstep(0.,1.,fs));' + (more === HULL ? 'gl_FragColor.a=vTg<tg.y?.5:.75;' : more && (more.name === 'land' || more.name === 'stone') ? 'gl_FragColor.a=fract(sin(dot(floor(vW.xz/tg.w)+tg.x,vec2(41.3,17.7)))*9631.7)<tg.z*step(.6,fs)?.25:1.;' : ''));
     more && more(s); };
   m.customProgramCacheKey = () => (more ? more.name : 'fog') + (vq.shadow ? 1 : 0); return m;
 }

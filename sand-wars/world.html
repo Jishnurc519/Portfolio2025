@@ -1,38 +1,38 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Sand Wars: the world, the units and your questions</title>
-<meta name="description" content="Who lives on the salt, why they are fighting, and the story behind every unit in Sand Wars."><meta name="theme-color" content="#24131f">
+<meta name="description" content="Who lives on the salt, why they are fighting, and the story behind every unit in Sand Wars."><meta name="theme-color" content="#050506">
 <meta property="og:title" content="The world of Sand Wars"><meta property="og:description" content="Who lives on the salt, why they are fighting, and the story behind every unit."><meta property="og:type" content="website"><meta property="og:image" content="https://jishnurc519.github.io/Portfolio2025/sand-wars/preview.jpg"><meta property="og:url" content="https://jishnurc519.github.io/Portfolio2025/sand-wars/world.html"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light;--crust:#efe1d9;--pan:#e2cfc5;--crack:#c9afa5;--ink:#24131f;--mid:#69505c;--lith:#0c7d74;--f:#2456ab;--f0:#2456ab;--f1:#b8321d;--f2:#69309f}
+:root{color-scheme:dark;--crust:#0b0b0c;--pan:#1a191a;--crack:#3d3a39;--ink:#e6e0d2;--mid:#a39d92;--lith:#c9d86a;--f:#5b97e6;--f0:#2f68b4;--f1:#a5120a;--f2:#6b32a8;--t0:#6ea6f0;--t1:#ff4a30;--t2:#b57cf2}
 *{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--crust);color:var(--ink);font:400 17px/1.55 Saira,system-ui,sans-serif}
 h1,h2,h3{font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
 h2{font-size:clamp(34px,8vw,60px)}p{margin:0 0 1em;max-width:62ch;text-wrap:pretty}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--lith);outline-offset:2px}
 .w{max-width:1120px;margin:0 auto;padding:0 18px}section{padding:clamp(52px,10vw,104px) 0 0}
-header{position:relative;background:var(--ink) url(art/battle.jpg) 42% 30%/cover;color:#f8eee8;min-height:min(88vh,760px);display:flex;align-items:flex-end}
-header::before{content:'';position:absolute;inset:0;background:linear-gradient(#24131f00 25%,#24131fd9 68%,#24131f)}
+header{position:relative;background:#050506 url(art/battle.jpg) 42% 30%/cover;color:#e6e0d2;min-height:min(88vh,760px);display:flex;align-items:flex-end}
+header::before{content:'';position:absolute;inset:0;background:linear-gradient(#05050600 25%,#050506d0 70%,#050506)}
 header .w{position:relative;width:100%;padding-bottom:34px}h1{font-size:clamp(64px,19vw,168px);line-height:.88}header p{font-size:19px;margin:16px 0 22px;max-width:44ch}
-.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:6px;background:#35d0c0;color:#0b2b2a;font-weight:700;text-decoration:none}
-nav{position:sticky;top:0;z-index:5;background:var(--ink);color:#f8eee8}nav .w{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}nav .w::-webkit-scrollbar{display:none}
-nav a{flex:none;padding:0 11px;line-height:52px;text-decoration:none;font-weight:600;font-size:16px}nav a:hover{color:#35d0c0}
+.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:6px;background:#a5120a;color:#f4ede0;font-weight:700;text-decoration:none}
+nav{position:sticky;top:0;z-index:5;background:#050506;color:#e6e0d2;border-bottom:1px solid #57534f}nav .w{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}nav .w::-webkit-scrollbar{display:none}
+nav a{flex:none;padding:0 11px;line-height:52px;text-decoration:none;font-weight:600;font-size:16px}nav a:hover{color:#ff3a20}
 /* history */
 #past{list-style:none;margin:26px 0 0;padding:0}#past li{display:grid;gap:4px 34px;padding:20px 0;border-top:2px solid var(--crack)}#past time{color:var(--lith);font-weight:700}#past h3{font-size:25px;margin-bottom:8px}#past p{margin:0}
 /* map */
 .mapbox{margin-top:26px;background:var(--pan);border-radius:10px;overflow:hidden}.mapbox svg{display:block;width:100%;max-height:78vh}
 .mapbox text{font:600 11.5px Saira,sans-serif;fill:var(--ink);text-anchor:middle}.pin{cursor:pointer}.pin .d{fill:var(--ink)}.pin.on .d{fill:var(--lith)}.pin.on text{fill:var(--lith);font-weight:700}.pin:focus{outline:none}.pin:focus-visible .d{stroke:var(--lith);stroke-width:4}
-#place{padding:20px 20px 22px;min-height:190px;background:var(--ink);color:#f8eee8}#place h3{font-size:28px;margin-bottom:8px}#place p{margin:0}
+#place{padding:20px 20px 22px;min-height:190px;background:#e6e0d2;color:#0b0b0c}#place h3{font-size:28px;margin-bottom:8px}#place p{margin:0}
 /* sides */
 .side{color:#fff;margin-top:44px;padding:clamp(40px,8vw,76px) 0}.side h3{font-size:clamp(38px,9vw,68px)}.side .lead{font-size:21px;line-height:1.35;font-weight:500;margin:12px 0 26px}.side .art{display:block;width:min(74%,360px);margin:-10px 0 6px -14px}
 .side .how{font-weight:600}.side h4{font-size:19px;margin:38px 0 4px}.ppl{display:grid;gap:26px 34px}.ppl h5{font:400 26px/1.1 'Saira Stencil One',Impact,sans-serif;margin:16px 0 2px}.ppl canvas{display:block;width:100%;max-width:300px;aspect-ratio:1;image-rendering:pixelated;border-radius:6px}.ppl .t{font-weight:600;margin-bottom:8px}.ppl blockquote{margin:0;font-style:italic}.ppl p{margin-bottom:8px}
-#s0{background:#1d4a96}#s1{background:#a22a17}#s2{background:#582888}.side+.side{margin-top:0}
+#s0{background:#12243c}#s1{background:#4e0c07}#s2{background:#281338}.side+.side{margin-top:0}
 /* units */
 .pick{position:sticky;top:52px;z-index:4;background:var(--crust);padding:12px 0;margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pick button{min-height:48px;border:2px solid var(--c);background:none;color:var(--c);border-radius:6px;font-weight:700;padding:4px;line-height:1.1}.pick button[aria-pressed=true]{background:var(--c);color:#fff}
+.pick button{min-height:48px;border:2px solid var(--c);background:none;color:var(--ink);border-radius:6px;font-weight:700;padding:4px;line-height:1.1}.pick button[aria-pressed=true]{background:var(--c);color:#fff}
 #list{--f:var(--f0)}#list h3{font-size:30px;margin:30px 0 4px}
 .u{display:grid;grid-template-columns:104px 1fr;gap:2px 14px;padding:22px 0;border-top:2px solid var(--crack);scroll-margin-top:130px;align-items:center}.u img{width:104px;height:auto;display:block}.u h4{font:400 27px/1.05 'Saira Stencil One',Impact,sans-serif;margin:0;color:var(--f)}.u .r{font-weight:600;margin:3px 0 0;line-height:1.35;font-size:16px}
 .u .st{grid-column:1/-1;margin:8px 0 0}.u .q{grid-column:1/-1;margin:8px 0 0;font-style:italic;color:var(--mid)}.u .q::before{content:'\201C'}.u .q::after{content:'\201D'}
@@ -41,11 +41,12 @@ nav a{flex:none;padding:0 11px;line-height:52px;text-decoration:none;font-weight
 .cl{border-top:2px solid var(--crack);padding:20px 0}.cl h3{font-size:25px;margin-bottom:6px}.cl p{margin-bottom:10px}.cl div{display:flex;flex-wrap:wrap;gap:8px}.cl button{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--c);color:#fff;font-weight:600}
 /* faq */
 #ask h3{font-size:30px;margin:34px 0 8px}details{border-top:2px solid var(--crack)}summary{list-style:none;cursor:pointer;font-weight:600;font-size:18px;line-height:1.35;padding:15px 40px 15px 0;position:relative}summary::-webkit-details-marker{display:none}summary::after{content:'';position:absolute;right:8px;top:22px;width:9px;height:9px;border:solid var(--lith);border-width:0 3px 3px 0;transform:rotate(45deg)}details[open] summary::after{transform:rotate(225deg);top:27px}details p{padding-bottom:6px}
-footer{margin-top:90px;background:var(--ink);color:#f8eee8;padding:56px 0 64px}footer h2{margin-bottom:22px}
+footer{margin-top:90px;background:#050506;color:#e6e0d2;padding:56px 0 64px}footer h2{margin-bottom:22px}
 @media(min-width:760px){#past li{grid-template-columns:190px 1fr}.mapbox{display:grid;grid-template-columns:1.15fr 1fr}#place{display:flex;flex-direction:column;justify-content:center;padding:44px}#place h3{font-size:44px}#place p{font-size:19px}
 .side .top{display:grid;grid-template-columns:1.2fr 1fr;gap:0 50px;align-items:center}.side .art{order:2;width:100%;margin:0}.ppl{grid-template-columns:repeat(3,1fr)}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:0 50px}.u{grid-template-columns:150px 1fr;align-content:start}.u img{width:150px}.cls{display:grid;grid-template-columns:1fr 1fr;gap:0 50px}.cl{display:flex;flex-direction:column}.cl div{margin-top:auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+*{border-radius:0!important}h1{text-shadow:0 8px 0 #a5120a}.neg{filter:invert(1)}.u img{filter:drop-shadow(0 0 1px #8a857c)}
 </style></head><body>
 <header><div class="w"><h1>Sand Wars</h1><p>A sea left and took nineteen years to do it. These are the people still arguing over what was underneath.</p><a class="go" href="./">Play the game</a></div></header>
 <nav aria-label="On this page"><div class="w"><a href="#world">World</a><a href="#sides">Sides</a><a href="#units">Units</a><a href="#classes">Classes</a><a href="#buildings">Buildings</a><a href="#ask">Questions</a></div></nav>
@@ -63,7 +64,7 @@ footer{margin-top:90px;background:var(--ink);color:#f8eee8;padding:56px 0 64px}f
 <script src="data.js"></script><script src="lore.js"></script><script src="faces.js"></script>
 <script>
 (() => {
-const $ = i => document.getElementById(i), COL = ['var(--f0)', 'var(--f1)', 'var(--f2)'], GR = [['Infantry', 'inf'], ['Vehicles', 'veh'], ['Aircraft', 'air']], TN = { inf: 'infantry', veh: 'vehicles', bld: 'buildings', air: 'aircraft' };
+const $ = i => document.getElementById(i), COL = ['var(--f0)', 'var(--f1)', 'var(--f2)'], TXT = ['var(--t0)', 'var(--t1)', 'var(--t2)'], GR = [['Infantry', 'inf'], ['Vehicles', 'veh'], ['Aircraft', 'air']], TN = { inf: 'infantry', veh: 'vehicles', bld: 'buildings', air: 'aircraft' };
 const WHOIS = ['vask', 'rook', 'dray', 'holm', 'bo', 'stahl', 'sabe', 'nuri', 'quill'];
 const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], className = r => CLASSES.find(c => c[0] === r)?.[1];
 const img = (k, n) => `<img src="art/${k}.webp" width="360" height="279" loading="lazy" alt="${n}">`;
@@ -74,17 +75,17 @@ const things = (L, st) => L.map(([k, n, r]) => `<article class="u" id="b-${k}" s
 $('past').innerHTML = PAST.map(([a, h, p]) => `<li><time>${a}</time><div><h3>${h}</h3><p>${p}</p></div></li>`).join('');
 // the map: coast, crust, brine, the meridian with its gap, then places
 const NS = [[150, 120, 34, 14], [240, 350, 40, 16], [96, 188, 30, 13], [130, 352, 38, 14], [196, 82, 24, 9]];
-$('map').innerHTML = `<rect width="390" height="500" fill="#e2cfc5"/><path d="M0 0H64C52 40 70 66 56 112S78 160 60 206s14 56 8 96 26 60 12 104 18 60 22 94H0Z" fill="#8fc7c4"/><path d="M0 0H50C38 40 56 66 42 112S64 160 46 206s14 56 8 96 26 60 12 104 18 60 22 94H0Z" fill="#6cb1af"/>
-<g fill="none" stroke="#c9afa5" stroke-width="1.6"><path d="M110 20l40 24 6 44-34 30-42-16M156 88l54 14 30-34-20-50M210 102l10 52-46 26-52-12M220 154l56-4 26-50-30-40M276 150l24 46-34 34-52-14 6-62M300 196l58-10M266 230l12 52-50 24-40-30 26-60M188 276l-58 10-20-46M278 282l52 26-6 50-52 20-44-28M228 306l0 44-54 24-44-40 0-48M174 374l8 56-44 36M272 378l10 54-56 40-44-42M330 308l50-20M282 432l60 22"/></g>
-${NS.map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#a9d9d3"/>`).join('')}<path d="M262 118q24 30 4 62t18 66" fill="none" stroke="#b98a78" stroke-width="13" stroke-linecap="round" opacity=".55"/>
-<path d="M228 0V206M236 258V500" stroke="#24131f" stroke-width="2" stroke-dasharray="7 6"/><text x="244" y="26" style="text-anchor:start">The meridian</text>
-${CITIES.map(([n, x, y]) => `<g><rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#1d4a96"/><text x="${x + 2}" y="${y + 18}" style="fill:#12336c;font-size:11px">${n}</text></g>`).join('')}
-${PLACES.map(([k, n, x, y]) => `<g class="pin" data-p="${k}" tabindex="0" role="button" aria-label="${n}"><circle cx="${x}" cy="${y}" r="22" fill="transparent"/><circle class="d" cx="${x}" cy="${y}" r="6.5"/><text x="${x}" y="${y + 20}" style="paint-order:stroke;stroke:#e2cfc5;stroke-width:3.5px">${n}</text></g>`).join('')}`;
+$('map').innerHTML = `<rect width="390" height="500" fill="#1a191a"/><path d="M0 0H64C52 40 70 66 56 112S78 160 60 206s14 56 8 96 26 60 12 104 18 60 22 94H0Z" fill="#121518"/><path d="M0 0H50C38 40 56 66 42 112S64 160 46 206s14 56 8 96 26 60 12 104 18 60 22 94H0Z" fill="#07090b"/>
+<g fill="none" stroke="#3d3a39" stroke-width="1.6"><path d="M110 20l40 24 6 44-34 30-42-16M156 88l54 14 30-34-20-50M210 102l10 52-46 26-52-12M220 154l56-4 26-50-30-40M276 150l24 46-34 34-52-14 6-62M300 196l58-10M266 230l12 52-50 24-40-30 26-60M188 276l-58 10-20-46M278 282l52 26-6 50-52 20-44-28M228 306l0 44-54 24-44-40 0-48M174 374l8 56-44 36M272 378l10 54-56 40-44-42M330 308l50-20M282 432l60 22"/></g>
+${NS.map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#060708"/>`).join('')}<path d="M262 118q24 30 4 62t18 66" fill="none" stroke="#5c0d08" stroke-width="13" stroke-linecap="round" opacity=".55"/>
+<path d="M228 0V206M236 258V500" stroke="#ff3a20" stroke-width="2" stroke-dasharray="7 6"/><text x="244" y="26" style="text-anchor:start">The meridian</text>
+${CITIES.map(([n, x, y]) => `<g><rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#6ea6f0"/><text x="${x + 2}" y="${y + 18}" style="fill:#9cc2f5;font-size:11px">${n}</text></g>`).join('')}
+${PLACES.map(([k, n, x, y]) => `<g class="pin" data-p="${k}" tabindex="0" role="button" aria-label="${n}"><circle cx="${x}" cy="${y}" r="22" fill="transparent"/><circle class="d" cx="${x}" cy="${y}" r="6.5"/><text x="${x}" y="${y + 20}" style="paint-order:stroke;stroke:#1a191a;stroke-width:3.5px">${n}</text></g>`).join('')}`;
 function place(k) { const p = PLACES.find(p => p[0] === k); $('place').innerHTML = `<h3>${p[1]}</h3><p>${p[4]}</p>`; document.querySelectorAll('.pin').forEach(e => { e.classList.toggle('on', e.dataset.p === k); e.setAttribute('aria-pressed', e.dataset.p === k); }); }
 $('map').addEventListener('click', e => { const g = e.target.closest('.pin'); if (g) place(g.dataset.p); }); $('map').addEventListener('keydown', e => { const g = e.target.closest('.pin'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); place(g.dataset.p); } }); place('oldtown');
 $('sd').innerHTML = SIDES.map((s, f) => `<div class="side" id="s${f}"><div class="w"><div class="top"><img class="art" src="art/${FACTIONS[f].unique}.webp" width="360" height="279" loading="lazy" alt="${UNITS[FACTIONS[f].unique].n}"><div><h3>${FACTIONS[f].name}</h3><p class="lead">${s.s}</p></div></div>${s.p.map(p => `<p>${p}</p>`).join('')}<p class="how">How to play them: ${s.h}</p><div class="ppl">${COMMANDERS.map((c, i) => c.f !== f ? '' : `<div><canvas class="face" data-slow="1" data-who="${WHOIS[i]}" role="img" aria-label="${c.n}"></canvas><h5>${c.n}</h5><p class="t">${c.t}</p><p>${PEOPLE[i]}</p><blockquote>“${c.q[0]}”</blockquote></div>`).join('')}</div></div></div>`).join('');
 FACES.wake();
-let side = 0; function show(f) { side = f; $('list').style.setProperty('--f', COL[f]); $('pick').innerHTML = FACTIONS.map((q, i) => `<button data-f="${i}" style="--c:${COL[i]}" aria-pressed="${i === f}">${q.name}</button>`).join('');
+let side = 0; function show(f) { side = f; $('list').style.setProperty('--f', TXT[f]); $('pick').innerHTML = FACTIONS.map((q, i) => `<button data-f="${i}" style="--c:${COL[i]}" aria-pressed="${i === f}">${q.name}</button>`).join('');
   $('list').innerHTML = GR.map(([n, c]) => `<h3>${n}</h3><div class="g">${Object.values(ROLE[f]).filter(k => UNITS[k].c === c).map(unit).join('')}</div>`).join('') + `<h3>Driven by everyone</h3><div class="g">${unit('hauler') + unit('truck')}</div>`; }
 $('pick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; show(+b.dataset.f); $('pick').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); if ($('list').getBoundingClientRect().top < 0) $('list').scrollIntoView({ behavior: 'instant', block: 'start' }); }); $('list').style.scrollMarginTop = '124px';
 const goUnit = k => { show(UNITS[k].only >= 0 ? UNITS[k].only : side); $(k).scrollIntoView(); history.replaceState(null, '', '#' + k); };
@@ -93,6 +94,8 @@ $('cls').addEventListener('click', e => { const b = e.target.closest('button'); 
 const JOB = { hq: 'The heart of a base', gen: 'Gives power', depot: 'Takes in lithium', barracks: 'Trains infantry', turret: 'Guards ground and air', aatower: 'Guards against aircraft', factory: 'Builds vehicles', pad: 'Builds aircraft', lab: 'Unlocks heavy units and upgrades', market: 'Earns lithium forever', block: 'Shelter for infantry', well: 'Earns lithium when captured', mast: 'Shows the map around it', clinic: 'Heals all your infantry' }, bl = c => Object.keys(BUILDS).filter(k => k !== 'super' && !!BUILDS[k].civ === c).map(k => [k, BUILDS[k].n, JOB[k] + '.']);
 $('bl').innerHTML = things(bl(false), BSTORY); $('cv').innerHTML = things(bl(true), BSTORY); $('sw').innerHTML = things(SUPER.map((s, i) => ['super' + i, s.n, FACTIONS[i].name + '. ' + s.d + '.']), BSTORY);
 $('fq').innerHTML = FAQ.map(([h, L]) => `<h3>${h}</h3>${L.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}`).join('');
+// things turn inside out now and then
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setInterval(() => { if (document.hidden) return; const L = [...document.querySelectorAll('.u,.ppl canvas,.side .art,h2,h3,.mapbox svg,.cl button,details')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.bottom > 60 && r.top < innerHeight; }), e = L[Math.random() * L.length | 0]; if (!e) return; e.classList.add('neg'); setTimeout(() => e.classList.remove('neg'), 400 + Math.random() * 1100); }, 5200);
 show(0); const h = location.hash.slice(1); if (UNITS[h]) goUnit(h); else if (h && $(h)) $(h).scrollIntoView();
 })();
 </script></body></html>

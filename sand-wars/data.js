@@ -2,9 +2,9 @@
 let N = 72; const TPS = 20;
 
 const FACTIONS = [
-  { id: 'tern', name: 'Tern Compact', color: 0x2f6fd6, css: '#2f6fd6', line: 'Hover armour, beams and the best air force on the salt.', mod: { sight: 1.2, cost: .93, hp: 1.06 }, unique: 'lancer' },
-  { id: 'kiln', name: 'Kiln Union', color: 0xd9432b, css: '#d9432b', line: 'Thick plate, fire and big guns. Slow, and hard to stop.', mod: { vehHp: 1.15, vehSpd: .94 }, unique: 'anvil' },
-  { id: 'drift', name: 'The Drift', color: 0x7a3fc4, css: '#7a3fc4', line: 'Stealth, speed and rockets. Never where you left them.', mod: { spd: 1.13, cost: .94, hp: .93 }, unique: 'hornet' },
+  { id: 'tern', name: 'Tern Compact', color: 0x3d7fd8, css: '#4f8fe0', line: 'Hover armour, beams and the best air force on the salt.', mod: { sight: 1.2, cost: .93, hp: 1.06 }, unique: 'lancer' },
+  { id: 'kiln', name: 'Kiln Union', color: 0xd42a14, css: '#e0341c', line: 'Thick plate, fire and big guns. Slow, and hard to stop.', mod: { vehHp: 1.15, vehSpd: .94 }, unique: 'anvil' },
+  { id: 'drift', name: 'The Drift', color: 0x8a44d0, css: '#9a5ae0', line: 'Stealth, speed and rockets. Never where you left them.', mod: { spd: 1.13, cost: .94, hp: .93 }, unique: 'hornet' },
 ];
 
 // Shared shape of each battlefield role. Every side builds its own units on top.

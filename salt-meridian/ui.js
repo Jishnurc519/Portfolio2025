@@ -33,7 +33,7 @@ const DO = {
 // ---------- messages ----------
 function toast(t, hot) { const s = document.createElement('span'); s.textContent = t; if (hot) s.className = 'hot'; const T = $('toast'); for (const c of T.children) if (c.textContent === t) c.remove(); T.append(s); while (T.children.length > 3) T.firstChild.remove(); setTimeout(() => s.remove(), 2600); }
 function events() {
-  for (const e of EV) { view.event(e); if (!playing) continue; warm = Math.min(1.25, warm + (HOT[e.e] || 0) * (e.e === 'die' && e.b ? 5 : 1));
+  for (const e of EV) { view.event(e); if (!playing) continue; warm = Math.min(1.25, warm + .35 * (HOT[e.e] || 0) * (e.e === 'die' && e.b ? 5 : 1));
     if (e.e === 'shot') play(e.w, e.x, e.y); else if (e.e === 'muz') play(e.w, e.x, e.y); else if (e.e === 'boom') play(e.w === 'big' ? 'big' : 'boom', e.x, e.y); else if (e.e === 'die') { play(e.b ? 'big' : 'boom', e.x, e.y); if (e.p === ME) { sel.delete(e.id); if (e.b && !e.sold) advise('lost', 1); if (e.b && !e.sold) toast((e.k === 'super' ? SUPER[P0().f].n : BUILDS[e.k].n) + ' lost', 1); } }
     else if (e.e === 'hit' && e.p === ME && S.t - lastHit > 300) { lastHit = S.t; ping = [e.x, e.y, performance.now()]; toast(e.b ? 'Base under attack' : 'Hauler under attack', 1); play('warn'); buzz(60); advise(e.b ? 'base' : 'haul'); }
     else if (e.e === 'built' && e.p === ME) { toast(e.k === 'drop' ? 'Reinforcements on the ground' : DP(ME)[e.k].n + ' ready'); play('ready'); }
@@ -222,7 +222,7 @@ const setProg = () => store.put('prog', JSON.stringify(prog)), setCfg = () => st
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused && !NET.on) pause(); }); addEventListener('pagehide', () => autosave(true));
 
 // ---------- starting, pausing, finishing ----------
-function begin(sky) { warm = heat = phase = 0; watching = false; if (!NET.on) ME = 0; view.skyName = sky; view.battle(sky); for (let i = 0; i < N * N; i++) fogCur[i] = -1; view.fogStep(1); mapBase(); playing = true; paused = false; acc = 0; EV.length = 0; sel.clear(); aim = null; view.ghost.visible = view.plate.visible = false; $('aim').hidden = true; $('dock').hidden = false; tab = ''; sig = ''; lastHit = -999; saveT = cloudT = 0; vel = [0, 0]; $('toast').textContent = ''; radioQ = []; radioT = 0; $('radio').hidden = true; $('info').hidden = true; bark = ''; $('scr').hidden = true; $('pg').innerHTML = ''; sc = null; if (AUDIO.ac) AUDIO.hush(); advT = {}; advAt = performance.now() + 20000; hud.hidden = false; hudNow(); }
+function begin(sky) { warm = heat = lean = AUDIO.x = 0; watching = false; if (!NET.on) ME = 0; view.skyName = sky; view.battle(sky); for (let i = 0; i < N * N; i++) fogCur[i] = -1; view.fogStep(1); mapBase(); playing = true; paused = false; acc = 0; EV.length = 0; sel.clear(); aim = null; view.ghost.visible = view.plate.visible = false; $('aim').hidden = true; $('dock').hidden = false; tab = ''; sig = ''; lastHit = -999; saveT = cloudT = 0; vel = [0, 0]; $('toast').textContent = ''; radioQ = []; radioT = 0; $('radio').hidden = true; $('info').hidden = true; bark = ''; $('scr').hidden = true; $('pg').innerHTML = ''; sc = null; if (AUDIO.ac) AUDIO.hush(); advT = {}; advAt = performance.now() + 20000; hud.hidden = false; hudNow(); }
 function startView() { const h = S.B.find(b => b.p === ME && b.k === 'hq') || S.U.find(u => u.p === ME); groups = [[], [], []]; camS.x = cx(h) + 3; camS.z = cy(h) - 1; camS.d = innerWidth < innerHeight ? 31 : 27; clampCam(); }
 function goMission(m) { ME = 0; demo = false; startMission(m, pick.d); begin(m.sky); startView(); autosave(true); }
 function goSkirmish() { ME = 0; demo = false; const P = [{ f: pick.f, c: pick.c }, { f: pick.e, c: pick.ec, ai: 1, team: 1 }]; if (pick.n > 1) P.push({ f: (pick.e + 1) % 3, ai: 1, team: 1 }); newBattle({ map: pick.map, seed: 1 + (Math.random() * 900 | 0), diff: pick.d, players: P }); begin(['day', 'dawn', 'dusk'][Math.random() * 3 | 0]); startView(); autosave(true); }
@@ -257,8 +257,8 @@ const PAGES = {
 };
 function show(p) { screen = p; const s = $('scr'); s.hidden = false; s.className = p === 'home' ? '' : 'solid'; $('pg').innerHTML = PAGES[p](); s.scrollTop = 0; AUDIO.hush.call(AUDIO.ac ? AUDIO : { talkN: null }); sc && !document.querySelector('#pg .cast') ? sc = null : sc && sceneGo(0); tune(); }
 function tune() { AUDIO.vol = cfg.mus * .62; AUDIO.on = cfg.snd; if (playing && screen !== 'end' && screen !== 'mpend') return; AUDIO.music(screen === 'brief' ? 'table' : screen === 'end' || screen === 'mpend' ? AUDIO.want : 'salt'); }
-// three phases, one beat: building, contact, slaughter. Falls back slowly so it does not flap
-function battleTune() { const T = ['tern', 'kiln', 'drift'][P0().f], n = performance.now(), low = S.B.filter(b => b.p === ME).length < 3 && S.t > 2400, w = heat > (phase > 1 ? .3 : .5) ? 2 : heat > (phase ? .05 : .12) || low ? 1 : 0; if (w > phase || w < phase && n - phaseT > 14000) { phase = w; phaseT = n; } AUDIO.music('war-' + T); AUDIO.phase(phase); }
+// the music leans in with the fight. A superweapon or a falling Command pushes it all the way for a moment
+let lean = 0; function battleTune() { const low = S.B.filter(b => b.p === ME).length < 3 && S.t > 2400, big = FIGHT.at >= 0 && S.t - FIGHT.at < 240, x = big ? 1 : Math.max(low ? .3 : 0, Math.min(1, heat * 1.15)); lean += (x - lean) * (x > lean ? .12 : .012); AUDIO.music('war-' + ['tern', 'kiln', 'drift'][P0().f]); AUDIO.feel(lean); }
 $('scr').addEventListener('click', e => { if (e.target.closest('[data-tap]')) { wake(); sceneTap(); return; } const b = e.target.closest('button'); if (!b || b.disabled) return; wake(); play('tap'); const s = b.dataset.set, y = $('scr').scrollTop;
   if (s) { const [k, v] = s.split(':'); if (NET.set(k, v)) { $('scr').scrollTop = y; return; } if (k in cfg) { cfg[k] = +v; setCfg(); if (k === 'hq') quality(); if (k === 'mus') AUDIO.level(cfg.mus * .62); AUDIO.on = cfg.snd; } else { pick[k] = k === 'map' ? v : +v; if (k === 'f') pick.c = -1; if (k === 'e') pick.ec = -1; } show(screen); $('scr').scrollTop = y; return; }
   const [a, v] = (b.dataset.go || '').split(':'); if (a === 'world') { location.href = 'world.html'; return; } if (NET.click(a, v, b)) return;
@@ -269,12 +269,12 @@ function quality() { vq.shadow = !!cfg.hq; vq.ratio = cfg.hq ? 2 : 1.25; resize(
 // ---------- heat and omens ----------
 // heat: how bad it is out there, 0 to 1. It drives the music, the grade and the size of what follows.
 // omens: one wave of negative from the place where something terrible just happened. See fightClock in sim.js.
-let heat = 0, warm = 0, phase = 0, phaseT = 0; const still2 = matchMedia('(prefers-reduced-motion:reduce)').matches, HOT = { shot: .0035, muz: .003, boom: .009, die: .028, pow: .2, quake: .5, sun: .05, emp: .3, superup: .4 };
+let heat = 0, warm = 0; const still2 = matchMedia('(prefers-reduced-motion:reduce)').matches, HOT = { shot: .0035, muz: .003, boom: .009, die: .028, pow: .2, quake: .5, sun: .05, emp: .3, superup: .4 };
 const dice = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3 + 3.1) * 43758.5453; return v - Math.floor(v); };
 function omen() { const F = FIGHT; if (!playing || paused || still2 || F.at < 0) return null; const q = (S.t - F.at) / F.len; return q >= 0 && q < 1 ? { q, F } : null; }
 function mood(dt) {
-  warm = Math.max(0, warm - dt * (.035 + warm * .1)); heat += (Math.min(1, warm) - heat) * Math.min(1, dt * 1.2); const o = omen(), h = playing ? heat : .12; POST.heat = h;
-  if (!o) { POST.env = 0; uni.tg.value.set(0, 0, 0, 0); return; } const { q, F } = o, wave = Math.min(1, q * 2.6) * (1 - Math.max(0, q - .6) / .4); // out fast, back in slower
+  warm = Math.max(0, warm - dt * (.035 + warm * .1)); heat += (Math.min(1, warm) - heat) * Math.min(1, dt * 1.2); const o = omen(), h = playing ? heat : .12; POST.heat = h; POST.amb = playing && !paused && !still2 ? Math.max(0, Math.min(1, (lean - .28) / .5)) : 0;
+  if (!o) { POST.env = 0; POST.mode = 4; uni.tg.value.set(0, 0, 0, 0); return; } const { q, F } = o, wave = Math.min(1, q * 2.6) * (1 - Math.max(0, q - .6) / .4); // out fast, back in slower
   POST.env = Math.min(1, Math.sin(q * Math.PI) * 2); POST.mode = [0, 3, 1][F.why]; POST.rnd = .5; uni.tg.value.set(F.x, F.y, F.r * wave, F.why === 2 ? 0 : F.r * wave * .8); // a massacre takes the bodies, the other two take the ground as well
 }
 // ---------- loop ----------
@@ -310,6 +310,6 @@ function boot(hot) {
   requestAnimationFrame(frame);
 }
 NET.ui = { $, esc, show, toast, play, row, pick, begin, startView, screen: () => screen, playing: () => playing, sky: s => { view.skyName = s; }, reset: () => { sel.clear(); hudNow(); }, menu: toMenu, lobbyBack: () => { playing = false; paused = true; hud.hidden = true; startDemo(); NET.bh = ''; NET.lobby(1); } };
-window.__t = { step, tap, info, sel: () => sel, setSel: s => { sel = s; hudNow(); }, tab: t => { tab = t; hudNow(); }, goMission, stop: () => { window.requestAnimationFrame = () => 0; } };
+window.__lean = v => { lean = v; }; window.__t = { step, tap, info, sel: () => sel, setSel: s => { sel = s; hudNow(); }, tab: t => { tab = t; hudNow(); }, goMission, stop: () => { window.requestAnimationFrame = () => 0; } };
 const h = window.claude?.hot; const go = d => requestAnimationFrame(() => setTimeout(() => boot(d), 30)); h?.ready ? h.ready(go) : go(h?.data); // let the title paint before the textures are made
 }

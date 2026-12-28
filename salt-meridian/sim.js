@@ -356,14 +356,14 @@ function haul(u, d) {
 
 // ---------- the tick ----------
 // Three things are heavy enough to turn the picture inside out around them: a superweapon landing, a Command falling, a massacre.
-// One wave, a second or two, then nothing for minutes. Counted in battle ticks so every phone in a match agrees. Never saved.
+// One wave, a second or two, then nothing for a good while. Counted in battle ticks so every phone in a match agrees. Never saved.
 const FIGHT = { next: 0, at: -1, len: 0, x: 0, y: 0, r: 0, why: 0, dead: [] };
 function fightClock(from) {
   const F = FIGHT, go = (why, x, y, r, len, rest) => { Object.assign(F, { why, x, y, r, len, at: S.t, next: S.t + rest, dead: [] }); };
   for (let i = from; i < EV.length; i++) { const e = EV[i];
     if (e.e === 'pow' && e.k === 'super') { if (S.t >= F.next || F.why === 2) { go(0, e.x, e.y, 9, 36, 3600); F.at += 58; } }
     else if (e.e === 'die' && e.k === 'hq' && !e.sold && (F.at < 0 || S.t - F.at > 1800)) go(1, e.x, e.y, 10, 32, 3600);
-    else if (e.e === 'die' && !e.b) { F.dead = F.dead.filter(d => S.t - d[2] < 70); F.dead.push([e.x, e.y, S.t]); if (S.t < F.next) continue; const n = F.dead.filter(d => (d[0] - e.x) ** 2 + (d[1] - e.y) ** 2 < 30); if (n.length >= 10) go(2, n.reduce((a, d) => a + d[0], 0) / n.length, n.reduce((a, d) => a + d[1], 0) / n.length, 5.5, 26, 8400); } }
+    else if (e.e === 'die' && !e.b) { F.dead = F.dead.filter(d => S.t - d[2] < 70); F.dead.push([e.x, e.y, S.t]); if (S.t < F.next) continue; const n = F.dead.filter(d => (d[0] - e.x) ** 2 + (d[1] - e.y) ** 2 < 30); if (n.length >= 7) go(2, n.reduce((a, d) => a + d[0], 0) / n.length, n.reduce((a, d) => a + d[1], 0) / n.length, 5.5, 28, 2400); } }
 }
 function tick() { const from = EV.length; tick0(); fightClock(from); }
 function tick0() {

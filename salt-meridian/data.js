@@ -2,7 +2,7 @@
 let N = 72; const TPS = 20;
 
 const FACTIONS = [
-  { id: 'tern', name: 'Tern Compact', color: 0x2f6fd6, css: '#2f6fd6', line: 'Hover armour, beams and the best air force on the salt.', mod: { sight: 1.2, cost: .95, hp: 1.05 }, unique: 'lancer' },
+  { id: 'tern', name: 'Tern Compact', color: 0x2f6fd6, css: '#2f6fd6', line: 'Hover armour, beams and the best air force on the salt.', mod: { sight: 1.2, cost: .93, hp: 1.06 }, unique: 'lancer' },
   { id: 'kiln', name: 'Kiln Union', color: 0xd9432b, css: '#d9432b', line: 'Thick plate, fire and big guns. Slow, and hard to stop.', mod: { vehHp: 1.15, vehSpd: .94 }, unique: 'anvil' },
   { id: 'drift', name: 'The Drift', color: 0x7a3fc4, css: '#7a3fc4', line: 'Stealth, speed and rockets. Never where you left them.', mod: { spd: 1.13, cost: .94, hp: .93 }, unique: 'hornet' },
 ];
@@ -75,7 +75,7 @@ UNITS.hauler = { n: 'Hauler', cost: 420, t: 8, hp: 320, spd: 2.2, r: 0, dmg: 0, 
 UNITS.truck = { n: 'Relief truck', cost: 300, t: 9, hp: 420, spd: 2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'none', role: 'truck', only: -1, d: 'Keep it alive', say: ['Relief column. Please stay close.', 'We are not armoured, you know.', 'Following you.'] };
 
 const BUILDS = {
-  hq:      { n: 'Command', cost: 2500, t: 30, hp: 2600, s: 3, pw: 4, sight: 10 },
+  hq:      { n: 'Command', cost: 2200, t: 28, hp: 2600, s: 3, pw: 4, sight: 10, d: 'A new base. Take a squad to the spot first' },
   gen:     { n: 'Solar plant', cost: 400, t: 9, hp: 650, s: 2, pw: 6, d: '+6 power' },
   depot:   { n: 'Depot', cost: 900, t: 13, hp: 1100, s: 3, pw: -1, need: 'gen', d: 'Comes with a hauler' },
   barracks:{ n: 'Barracks', cost: 450, t: 9, hp: 850, s: 2, pw: -1, need: 'gen', d: 'Infantry, heals nearby' },
@@ -92,6 +92,12 @@ const BUILDS = {
   mast:    { n: 'Radio mast', cost: 700, t: 1, hp: 700, s: 1, pw: 0, civ: 1, own: 1, sight: 15, d: 'Capture it to see far around' },
   clinic:  { n: 'Clinic', cost: 700, t: 1, hp: 800, s: 2, pw: 0, civ: 1, own: 1, d: 'Capture it and all your infantry slowly heal' },
 };
+// One order raises a whole platoon. How many figures or machines each role shows, and how far apart they stand
+const PLATOON = { rifle: 5, rocket: 5, eng: 2, spec: 3, scout: 4, apc: 3, tank: 4, flak: 3, support: 3, howitzer: 3, heavy: 2, gunship: 4, bomber: 3, lift: 2, hauler: 1, truck: 1 };
+const FIGURES = { rifle: 3, rocket: 2, eng: 2, spec: 2, stoker: 4, sapper: 2, marksman: 1 }; // men in one infantry model
+const headcount = k => { const u = UNITS[k], n = PLATOON[u.role] || 1; return u.c === 'inf' ? n * (FIGURES[k] || FIGURES[u.role] || 1) : n; };
+const FOOT = { rifle: .8, rocket: .8, eng: .5, spec: .65, scout: .95, apc: .95, tank: 1, flak: .95, support: .95, howitzer: .95, heavy: .95, gunship: 1.1, bomber: 1.2, lift: 1, hauler: .5, truck: .5 };
+const REACH = 17; // haulers only work beds this close to one of your Commands
 const SUPER = [
   { n: 'Zenith mirror', d: 'Sunlight, focused. Draws a burning line across the target', lines: 'Zenith mirror' },
   { n: 'Deep hammer', d: 'Three shocks through the bedrock flatten a wide circle', lines: 'Deep hammer' },
@@ -168,7 +174,7 @@ const COMMANDERS = [
   { f: 1, n: 'Mirek Stahl', t: 'Furnace master', d: 'Fire burns 20% hotter, furnace crews are cheap.', mod: { rc: { spec: .7, bomber: .85 }, wd: { fire: 1.2, bomb: 1.1 } }, pw: 'burn', map: 'glass', q: ['Cold out here. I can help with that.', 'Everything is fuel, friend.', 'The fire is out. Imagine that.'] },
   { f: 2, n: 'Sabe Orun', t: 'The old ghost', d: 'Hidden units cost 25% less.', mod: { rc: { spec: .75, support: .75, apc: .75, bomber: .8 } }, pw: 'cloak', map: 'spires', q: ['I walked through your camp last night. Nice boots.', 'Count your people. Count again.', 'You looked in the right place. Few do.'] },
   { f: 2, n: 'Nuri Tal', t: 'Rocket runner', d: 'Rockets hit 12% harder, and vehicles are quicker.', mod: { wd: { at: 1.12 }, vehSpd: 1.08 }, pw: 'barrage', map: 'crossing', q: ['Race you to your own front door!', 'Too slow, too slow, too slow!', 'Fine! You win. Best of three?'] },
-  { f: 2, n: 'Zadie Quill', t: 'The banker', d: 'Everything costs 5% less. Starts 800 richer.', mod: { cost: .95 }, cash: 800, pw: 'levy', map: 'terraces', q: ['I already sold your base. Do tidy up before you go.', 'War is a ledger, and you are in the red.', 'Name your price. No? Then I am leaving.'] },
+  { f: 2, n: 'Zadie Quill', t: 'The banker', d: 'Everything costs 3% less. Starts 600 richer.', mod: { cost: .97 }, cash: 600, pw: 'levy', map: 'terraces', q: ['I already sold your base. Do tidy up before you go.', 'War is a ledger, and you are in the red.', 'Name your price. No? Then I am leaving.'] },
 ];
 
 // Shapes are mirrored through the centre, so both corners play the same.

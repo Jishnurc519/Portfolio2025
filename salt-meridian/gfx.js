@@ -114,8 +114,8 @@ const SOFT = function soft(s) { // billboards with their own opacity
 };
 
 // ---------- mesh building ----------
-function bevelBox(a, b, c, taper) { // chamfered box, long faces split so baked shading has somewhere to live
-  const m = Math.min(a, b, c), e = m < .05 ? 0 : Math.min(.05, m * .2), X = a / 2, Y = b / 2, Z = c / 2, P = [], F = [], cut = l => l > .55 ? Math.min(9, Math.ceil(l / .32)) : 1;
+function bevelBox(a, b, c, taper, low) { // chamfered box, long faces split so baked shading has somewhere to live
+  const m = Math.min(a, b, c), e = m < .05 || low && Math.max(a, b, c) < .42 ? 0 : Math.min(.05, m * .2), X = a / 2, Y = b / 2, Z = c / 2, P = [], F = [], cut = l => !low && l > .55 ? Math.min(9, Math.ceil(l / .32)) : 1;
   const tp = p => { if (!taper) return p; const k = .509 * 2 + (.354 - .509) * 2 * (p[1] / b + .5); return [p[0] * k, p[1], p[2] * k]; };
   const quad = (o, u, v, nu, nv, f) => { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = (s, t) => tp([0, 1, 2].map(d => o[d] + u[d] * s / nu + v[d] * t / nv)), A = q(i, j), B = q(i + 1, j), C2 = q(i + 1, j + 1), D2 = q(i, j + 1); P.push(...A, ...B, ...C2, ...A, ...C2, ...D2); for (let n = 0; n < 6; n++) F.push(f); } };
   const x = X - e, y = Y - e, z = Z - e;
@@ -131,12 +131,15 @@ function bevelBox(a, b, c, taper) { // chamfered box, long faces split so baked 
 }
 const MAT = {}; // colour -> rough, metal, glow, kind (0 paint, 1 rubber, 2 concrete, 3 cloth)
 function matOf(c, blg, T) { if (MAT[c]) return MAT[c]; if (c === T) return blg ? [.62, .15, 0, 0] : [.55, .25, 0, 0]; return blg ? [.88, 0, 0, 2] : [.6, .2, 0, 0]; }
-function mesh(parts, T, blg) {
+// low: the same silhouette, paint and shading with the small fittings left off, for when a whole army is on screen
+const major = ([s, a, b, c]) => { if (s !== 'b' && s !== 'w') return Math.max(a, c || 0) >= .1 || b >= .4 && Math.max(a, c || 0) > .03; const d = [a, b, c].sort((x, y) => x - y); return d[2] >= .2 && d[1] >= .07 || d[2] >= .12 && d[0] >= .1; };
+function mesh(parts, T, blg, low) {
+  if (low) parts = parts.filter(major);
   const pos = [], nor = [], col = [], mts = [], box = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), k = new THREE.Color(), one = new THREE.Vector3(1, 1, 1), own = [];
   parts.forEach(([s, a, b, c, x, y, z, co, rx = 0, ry = 0, rz = 0], pi) => {
-    let g; if (s === 'b') g = bevelBox(a, b, c); else if (s === 'w') g = bevelBox(a, b, c, 1); else {
-      const big = Math.max(a, c || 0), n = big < .06 ? 6 : big < .16 ? 10 : big < .4 ? 14 : 22;
-      g = s === 'c' ? new THREE.CylinderGeometry(a, c, b, n) : s === 'h' ? new THREE.CylinderGeometry(a, c, b, 6) : s === 's' ? new THREE.SphereGeometry(a, big < .12 ? 8 : 16, big < .12 ? 6 : 10).scale(1, b, c) : new THREE.ConeGeometry(a, b, n);
+    let g; if (s === 'b') g = bevelBox(a, b, c, 0, low); else if (s === 'w') g = bevelBox(a, b, c, 1, low); else {
+      const big = Math.max(a, c || 0), n = low ? big < .16 ? 5 : 8 : big < .06 ? 6 : big < .16 ? 10 : big < .4 ? 14 : 22;
+      g = s === 'c' ? new THREE.CylinderGeometry(a, c, b, n) : s === 'h' ? new THREE.CylinderGeometry(a, c, b, 6) : s === 's' ? new THREE.SphereGeometry(a, low ? 6 : big < .12 ? 8 : 16, low ? 4 : big < .12 ? 6 : 10).scale(1, b, c) : new THREE.ConeGeometry(a, b, n);
       g = g.toNonIndexed(); if (s === 'h') g.computeVertexNormals(); }
     const F = g.userData.length ? g.userData : null; m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), one); g.applyMatrix4(m); g.computeBoundingBox(); const B = g.boundingBox; box.push([B.min.x, B.min.y, B.min.z, B.max.x, B.max.y, B.max.z]);
     k.setHex(co).convertSRGBToLinear(); const M = matOf(co, blg, T), P = g.attributes.position; for (let i = 0; i < P.count; i++) { col.push(k.r, k.g, k.b); mts.push(M[0], M[1], M[2], M[3] + (F && F[i] ? .45 : 0)); own.push(pi); }

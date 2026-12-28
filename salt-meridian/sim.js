@@ -107,11 +107,11 @@ function freeNear(x, y, used, H) {
 
 function newBattle(o) { // {map, seed, players:[{f,ai,team}], diff, mission}
   EV = []; genMap(o.map, 1);
-  S = { v: 2, t: 0, rs: o.seed || 7, seed: (o.seed || 7) % 1000, map: o.map, diff: o.diff ?? 1, mission: o.mission || '', nid: 1, P: [], U: [], B: [], R: [], J: [], E: [], vars: {}, over: 0, kills: 0, lost: 0, exp: '' };
+  S = { v: 3, t: 0, rs: o.seed || 7, seed: (o.seed || 7) % 1000, map: o.map, diff: o.diff ?? 1, mission: o.mission || '', nid: 1, P: [], U: [], B: [], R: [], J: [], E: [], vars: {}, over: 0, kills: 0, lost: 0, exp: '' };
   [...o.players, { f: 0, team: 9, nt: 1, cash: 0 }].forEach((p, i) => S.P.push({ f: p.f, c: p.c ?? -1, nt: p.nt || 0, ai: p.ai || 0, team: p.team ?? i, cash: (p.cash ?? 5000) + (COMMANDERS[p.c]?.cash || 0), pg: 0, pu: 0, xp: 0, stars: 0, spent: 0, pw: {}, up: {}, sb: 0, A: { next: 0, size: 0, atk: 0, alarm: null } }));
   derive();
   const g = genMap(S.map, S.seed);
-  for (const [x, y] of g.F) S.R.push({ id: S.nid++, x: x + .5, y: y + .5, amt: 11000 });
+  { const m = MAPS[S.map].start, H = [m, [N - 1 - m[0], N - 1 - m[1]]]; for (const [x, y] of g.F) S.R.push({ id: S.nid++, x: x + .5, y: y + .5, amt: H.some(h => hyp(h[0] - x, h[1] - y) < 17) ? 11000 : 17000 }); }
   for (const [k, x, y] of g.V) addB(S.P.length - 1, k, x, y, 1);
   S.P.forEach(P => { if (P.c >= 0) P.pw[COMMANDERS[P.c].pw] = 1; else if (!P.nt && !o.mission) { P.stars = 1; P.xp = STARS[0]; P.cash += 1000; } }); // a plain army gets a free star and spare lithium instead of a specialty
   const st = MAPS[S.map].start, spots = [st, [N - 1 - st[0], N - 1 - st[1]], [12, 12], [N - 13, N - 13]], pos = o.players.map((p, i) => spots[p.at ?? i]);
@@ -142,6 +142,7 @@ function loadSave(str) { S = JSON.parse(str); EV = [];
   if (S.v < 2) { // saves from the first version: rename units to each side's own, add the neutral side
     for (const P of S.P) { P.c = -1; P.nt = 0; P.sb = 0; } S.P.push({ f: 0, c: -1, nt: 1, team: 9, ai: 0, cash: 0, pg: 0, pu: 0, xp: 0, stars: 0, spent: 0, pw: {}, up: {}, sb: 0, A: { next: 0, size: 0, atk: 0, alarm: null } });
     const fix = (p, k) => asKey(p, k) || 'hauler'; for (const u of S.U) u.k = fix(u.p, u.k); for (const b of S.B) for (const q of b.q) if (!UPGRADES[q.k]) q.k = fix(b.p, q.k); S.v = 2; }
+  S.v = 3;
   derive(); }
 
 function addU(p, k, x, y) {
@@ -160,6 +161,9 @@ function addB(p, k, x, y, done) {
 function power() { for (const p of S.P) p.pg = p.pu = 0; for (const b of S.B) if (b.c >= 1) { const w = BUILDS[b.k].pw; w > 0 ? S.P[b.p].pg += w + (b.k === 'gen' && S.P[b.p].up.cells ? 3 : 0) : S.P[b.p].pu -= w; } }
 const lowPower = p => S.P[p].pu > S.P[p].pg;
 const has = (p, k) => S.B.some(b => b.p === p && b.k === k && b.c >= 1);
+// ---------- bases ----------
+const hqs = p => S.B.filter(b => b.p === p && b.k === 'hq' && b.c >= 1), reachOf = () => REACH;
+const inBase = (p, x, y) => S.B.some(b => b.p === p && b.k === 'hq' && b.c >= 1 && hyp(cx(b) - x, cy(b) - y) <= reachOf(b));
 const cap = p => S.U.reduce((n, u) => n + (u.p === p ? 1 + (u.cg?.length || 0) : 0), 0) + S.B.reduce((n, b) => n + (b.p === p && b.cg?.length || 0), 0);
 const CAP = 60;
 const allowed = k => !(S.vars.ban || []).includes(k);
@@ -170,7 +174,7 @@ function buildState(p, k) {
   if (!allowed(k)) return 'Not in this mission';
   if (k === 'super' && S.B.some(b => b.p === p && b.k === k)) return 'One at a time';
   if (d.need && !has(p, d.need)) return 'Needs ' + BUILDS[d.need].n;
-  if (!S.B.some(b => b.p === p && b.k === 'hq')) return 'Needs Command';
+  if (k !== 'hq' && !S.B.some(b => b.p === p && b.k === 'hq')) return 'Needs Command';
   if (S.B.filter(b => b.p === p && b.c < 1).length >= 2) return 'Crews busy';
   return S.P[p].cash < d.cost ? 'Costs ' + d.cost : '';
 }
@@ -180,6 +184,9 @@ function canPlace(p, k, x, y) {
   for (const r of S.R) if (hyp(r.x - x - s / 2, r.y - y - s / 2) < 2.6 + s / 2) return false;
   for (const b of S.B) if (b.p === p && !BUILDS[b.k].civ && hyp(cx(b) - x - s / 2, cy(b) - y - s / 2) < 7.5 + BUILDS[b.k].s / 2) near = true;
   for (const u of S.U) if (foe(u.p, p) && u.x > x - .3 && u.y > y - .3 && u.x < x + s + .3 && u.y < y + s + .3) return false;
+  if (k === 'hq') { // a new base: held by a squad, clear of your other bases and of the enemy
+    const X = x + 1.5, Y = y + 1.5; for (const b of S.B) { const g = hyp(cx(b) - X, cy(b) - Y); if (b.p === p && b.k === 'hq' && g < 15 || foe(b.p, p) && !BUILDS[b.k].civ && g < 13) return false; }
+    return S.U.some(u => u.p === p && UNITS[u.k].c !== 'air' && hyp(u.x - X, u.y - Y) < 7.5); }
   return near;
 }
 function place(p, k, x, y) {
@@ -220,7 +227,7 @@ function order(us, t, x, y, tid) { // t: m move, am advance, a attack, h harvest
     if (t === 'g' || t === 'c') continue;
     if (t === 'a' && UNITS[u.k].r) { u.o = { t, id: tid }; u.tg = tid; continue; }
     if (t === 'h' || t === 'a') t = 'm'; const tt = UNITS[u.k].r || UNITS[u.k].heal ? t : 'm';
-    const g = freeNear(x, y, used, UNITS[u.k].hov); u.o = { t: tt, x: g[0], y: g[1], f: fc }; u.ax = g[0]; u.ay = g[1];
+    const g = freeNear(x, y, used, UNITS[u.k].hov); if (UNITS[u.k].role !== 'truck') { const X = g[0] | 0, Y = g[1] | 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) used.add(idx(X + i, Y + j)); } u.o = { t: tt, x: g[0], y: g[1], f: fc }; u.ax = g[0]; u.ay = g[1];
   }
 }
 function board(u, c) { c.cg = c.cg || []; if (c.cg.length >= BUILDS[c.k]?.cap && 1 || c.cg.length >= UNITS[c.k]?.cap) return false; if (BUILDS[c.k]?.civ && c.p !== u.p) { if (!S.P[c.p].nt) return false; c.p = u.p; } S.U = S.U.filter(x => x !== u); byId.delete(u.id); u.o = null; u.tg = 0; c.cg.push(u); EV.push({ e: 'in', p: u.p, x: cx(c), y: cy(c) }); return true; }
@@ -267,12 +274,12 @@ function fire(e, t, d) {
   const x = cx(e), y = cy(e), tx = cx(t), ty = cy(t), dist = hyp(tx - x, ty - y);
   let dmg = d.dmg * (1 + .15 * (e.rk || 0)); for (const k in S.P[e.p].up) dmg *= UPGRADES[k]?.dmg?.[d.w] || 1; e.fs = S.t;
   const v = { mg: 0, flak: 0, beam: 0, fire: 0, snipe: 0, sap: 0, bomb: 7, gun: 16, tur: 16, at: 9, art: 7 }[d.w];
-  if (!v) { hurt(t, dmg, d.w, e.id); EV.push({ e: 'shot', w: d.w, x, y, tx, ty, fa: UNITS[e.k]?.c === 'air', ta: def(t).c === 'air', p: e.p }); return; }
+  if (!v) { hurt(t, dmg, d.w, e.id); EV.push({ e: 'shot', s: e.id, g: t.id, w: d.w, x, y, tx, ty, fa: UNITS[e.k]?.c === 'air', ta: def(t).c === 'air', p: e.p }); return; }
   for (let i = 0; i < (d.salvo || 1); i++) {
     const j = d.salvo ? 1.1 : 0;
     S.J.push({ w: d.w, x, y, tx: tx + (rnd() - .5) * j, ty: ty + (rnd() - .5) * j, a: S.t + i * 3, b: S.t + i * 3 + Math.max(2, dist / v * TPS), d: dmg, s: e.id, p: e.p, g: t.id, r: d.splash || 0, fa: UNITS[e.k]?.c === 'air' ? 1 : 0, ta: def(t).c === 'air' ? 1 : 0 });
   }
-  EV.push({ e: 'muz', w: d.w, x, y, a: atan2(ty - y, tx - x), fa: UNITS[e.k]?.c === 'air' });
+  EV.push({ e: 'muz', s: e.id, w: d.w, x, y, a: atan2(ty - y, tx - x), fa: UNITS[e.k]?.c === 'air' });
 }
 const edge = (e, t) => hyp(cx(t) - cx(e), cy(t) - cy(e)) - (isB(t) ? BUILDS[t.k].s / 2 - .2 : 0);
 function acquire(e, d, range) {
@@ -307,7 +314,7 @@ function steer(u, d, gx, gy, fc) { // returns true on arrival
   const turn = d.c === 'inf' ? .6 : .2; u.a += Math.max(-turn, Math.min(turn, da));
   const sp = d.spd / TPS * (u.od > S.t ? 1.4 : 1) * (u.sl > S.t ? .5 : 1) * (Math.abs(da) > 1.1 && d.c === 'veh' ? .25 : 1), l = hyp(vx, vy), st = Math.min(sp, dist);
   nudge(u, vx / l * st, vy / l * st, air, d.hov);
-  if (++u.st % 30 === 0) { const mv = hyp(u.x - (u.lx ?? -9), u.y - (u.ly ?? -9)); u.lx = u.x; u.ly = u.y; if (mv < .25 && dist < 5) return true; }
+  if (++u.st % 30 === 0) { const mv = hyp(u.x - (u.lx ?? -9), u.y - (u.ly ?? -9)); u.lx = u.x; u.ly = u.y; if (mv < .25 && dist < 5) return true; u.sk = mv < .4 ? (u.sk || 0) + 1 : 0; if (u.sk > 1) { u.sk = 0; if (dist < 8 && u.o && u.o.t !== 'g' && u.o.t !== 'c' && u.o.t !== 'a') return true; u.gh = S.t + 50; } } // held up by friends: close enough is fine, otherwise squeeze past them
   return false;
 }
 function nudge(u, dx, dy, air, H = UNITS[u.k].hov) {
@@ -329,14 +336,16 @@ function haul(u, d) {
   const load = S.P[u.p].up.pans ? 150 : 120;
   if (u.o) { if (steer(u, d, u.o.x, u.o.y, u.o.f)) { u.o = null; } return; }
   if (u.h === 0) { // go to a bed
-    let r = S.R.find(r => r.id === u.f && r.amt > 0);
-    if (!r) { let b = 1e9; const h = S.B.find(b => b.p === u.p && b.k === 'depot') || u; for (const q of S.R) if (q.amt > 0) { const c = hyp(q.x - cx(h), q.y - cy(h)); if (c < b) { b = c; r = q; } } if (!r) return; u.f = r.id; }
+    let r = S.R.find(r => r.id === u.f && r.amt > 0 && inBase(u.p, r.x, r.y));
+    if (!r) { u.f = 0; if ((S.t + u.id) % 10) return; let b = 1e9; const D = S.B.filter(q => q.p === u.p && q.k === 'depot' && q.c >= 1);
+      for (const q of S.R) if (q.amt > 0 && inBase(u.p, q.x, q.y)) { let c = 40; for (const d of D) c = Math.min(c, hyp(cx(d) - q.x, cy(d) - q.y)); c = c * 1.5 + hyp(q.x - u.x, q.y - u.y) * .3; for (const o of S.U) if (o !== u && o.p === u.p && o.f === q.id) c += 4; if (c < b) { b = c; r = q; } }
+      if (!r) return; u.f = r.id; }
     const a = u.id * 2.4, gx = r.x + cos(a) * 1.3, gy = r.y + sin(a) * 1.3;
     if (hyp(u.x - r.x, u.y - r.y) < 1.7 || steer(u, d, gx, gy, idx(r.x, r.y))) u.h = 1;
   } else if (u.h === 1) {
     const r = S.R.find(r => r.id === u.f); if (!r || r.amt <= 0) { u.h = u.ld ? 2 : 0; u.f = 0; return; }
     if (hyp(u.x - r.x, u.y - r.y) > 3) { u.h = 0; return; }
-    const g = Math.min(3, r.amt); u.ld += g; r.amt -= g; if (u.ld >= load) u.h = 2;
+    const g = Math.min(3, r.amt); u.ld += g; r.amt -= g; if (r.amt <= 0 && !S.R.some(q => q.amt > 0 && inBase(u.p, q.x, q.y))) EV.push({ e: 'dry', p: u.p }); if (u.ld >= load) u.h = 2;
   } else {
     let b = null, bd = 1e9; for (const q of S.B) if (q.p === u.p && q.k === 'depot' && q.c >= 1) { const g = hyp(cx(q) - u.x, cy(q) - u.y); if (g < bd) { bd = g; b = q; } }
     if (!b) return;
@@ -393,18 +402,18 @@ function tick() {
     else if (hyp(u.x - u.ax, u.y - u.ay) > 2.5) steer(u, d, u.ax, u.ay, idx(u.ax, u.ay));
   }
   // keep units from stacking
-  const U = S.U; for (let i = 0; i < U.length; i++) { const a = U[i], A = UNITS[a.k]; if (a.k === 'hauler') continue; for (let j = i + 1; j < U.length; j++) { const b = U[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 1 || dx < -1 || dy > 1 || dy < -1 || b.k === 'hauler') continue;
+  const U = S.U; for (let i = 0; i < U.length; i++) { const a = U[i], A = UNITS[a.k]; if (a.k === 'hauler' || a.gh > S.t) continue; for (let j = i + 1; j < U.length; j++) { const b = U[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 2.4 || dx < -2.4 || dy > 2.4 || dy < -2.4 || b.k === 'hauler' || b.gh > S.t) continue;
     const B = UNITS[b.k]; if ((A.c === 'air') !== (B.c === 'air')) continue;
-    const r = (A.c === 'inf' ? .32 : .5) + (B.c === 'inf' ? .32 : .5), l = hyp(dx, dy) || .01; if (l < r) { const f = (r - l) * .22, X = dx / l * f || .02, Y = dy / l * f; nudge(a, -X, -Y, A.c === 'air'); nudge(b, X, Y, A.c === 'air'); } } }
+    const r = FOOT[A.role] + FOOT[B.role], l = hyp(dx, dy) || .01; if (l < r) { const f = Math.min(.12, (r - l) * .16), X = dx / l * f || .02, Y = dy / l * f; nudge(a, -X, -Y, A.c === 'air'); nudge(b, X, Y, A.c === 'air'); } } }
   // shells in flight
-  for (const j of S.J) if (S.t >= j.b) { const t = get(j.g); j.x1 = 1; if (t && t.hp > 0 && hyp(cx(t) - j.tx, cy(t) - j.ty) < (isB(t) ? 2.5 : 1.6)) hurt(t, j.d, j.w, j.s); if (j.r) splash(j.tx, j.ty, j.r, j.d * .6, j.w, j.p, j.s, j.g); EV.push({ e: 'boom', w: j.w, x: j.tx, y: j.ty, r: j.r, ta: j.ta }); }
+  for (const j of S.J) if (S.t >= j.b) { const t = get(j.g); j.x1 = 1; if (t && t.hp > 0 && hyp(cx(t) - j.tx, cy(t) - j.ty) < (isB(t) ? 2.5 : 1.6)) hurt(t, j.d, j.w, j.s); if (j.r) splash(j.tx, j.ty, j.r, j.d * .6, j.w, j.p, j.s, j.g); EV.push({ e: 'boom', w: j.w, x: j.tx, y: j.ty, r: j.r, ta: j.ta, k: get(j.s)?.k }); }
   S.J = S.J.filter(j => !j.x1);
   for (const e of S.E) effect(e, S.t - e.t);
   S.E = S.E.filter(e => S.t - e.t < 460);
   // the fallen
   for (const L of [S.B, S.U]) for (const c of L) if (c.cg?.length) { c.cg = c.cg.filter(u => u.hp > 0); if (!c.cg.length && BUILDS[c.k]?.cap) c.p = S.P.length - 1; }
   let dead = false, db = false; const spill = [];
-  for (const L of [S.U, S.B]) for (const e of L) if (e.hp <= 0) { dead = true; if (L === S.B) db = true; byId.delete(e.id); if (e.cg?.length) { if (L === S.B) spill.push(e); else if (e.p === 0) S.lost += e.cg.length; else S.kills += e.cg.length; } if (!e.sold) { if (e.p === 0) S.lost++; else S.kills++; const O = S.P[e.p]; O.lost = (O.lost || 0) + 1; for (const Q of S.P) if (!Q.nt && !O.nt && Q.team !== O.team) Q.kills = (Q.kills || 0) + 1; } EV.push({ e: 'die', k: e.k, p: e.p, x: cx(e), y: cy(e), b: L === S.B, sold: e.sold, s: L === S.B ? BUILDS[e.k].s : .6 }); }
+  for (const L of [S.U, S.B]) for (const e of L) if (e.hp <= 0) { dead = true; if (L === S.B) db = true; byId.delete(e.id); if (e.cg?.length) { if (L === S.B) spill.push(e); else if (e.p === 0) S.lost += e.cg.length; else S.kills += e.cg.length; } if (!e.sold) { if (e.p === 0) S.lost++; else S.kills++; const O = S.P[e.p]; O.lost = (O.lost || 0) + 1; for (const Q of S.P) if (!Q.nt && !O.nt && Q.team !== O.team) Q.kills = (Q.kills || 0) + 1; } EV.push({ e: 'die', id: e.id, k: e.k, p: e.p, x: cx(e), y: cy(e), b: L === S.B, sold: e.sold, s: L === S.B ? BUILDS[e.k].s : .6 }); }
   if (dead) { S.U = S.U.filter(e => e.hp > 0); if (db) { S.B = S.B.filter(e => e.hp > 0); reocc(); power(); } for (const c of spill) unload(c, .5); }
   if (S.t % 5 === 0) sight();
   S.P.forEach((p, i) => { if (p.ai && (S.t + i * 7) % (p.df || level()).think === 0) think(i); });
@@ -449,7 +458,8 @@ const PLAN = [['gen',1],['depot',1],['barracks',1],['factory',1],['gen',2],['tur
 function spot(p, k) {
   const s = BUILDS[k].s, h = S.B.find(b => b.p === p && b.k === 'hq') || S.B.find(b => b.p === p); if (!h) return null;
   let ox = cx(h), oy = cy(h);
-  if (k === 'depot') { const taken = S.B.filter(b => b.p === p && b.k === 'depot'); let b = 1e9; for (const r of S.R) { const g = hyp(r.x - ox, r.y - oy) + (taken.some(t => hyp(cx(t) - r.x, cy(t) - r.y) < 8) ? 30 : 0); if (r.amt > 1500 && g < b) { b = g; var R = r; } } if (R) { ox = R.x; oy = R.y; } }
+  if (k === 'depot') { const taken = S.B.filter(b => b.p === p && b.k === 'depot'), H = hqs(p); let b = 1e9, R = null; for (const r of S.R) { if (r.amt < 1500 || !inBase(p, r.x, r.y)) continue; const g = Math.min(...H.map(h => hyp(r.x - cx(h), r.y - cy(h)))) + (taken.some(t => hyp(cx(t) - r.x, cy(t) - r.y) < 9) ? 40 : 0); if (g < b) { b = g; R = r; } }
+    if (R) { const q = H.reduce((m, h) => hyp(R.x - cx(h), R.y - cy(h)) < hyp(R.x - cx(m), R.y - cy(m)) ? h : m), d = hyp(R.x - cx(q), R.y - cy(q)), t = Math.min(1, 7 / d); ox = cx(q) + (R.x - cx(q)) * t; oy = cy(q) + (R.y - cy(q)) * t; } }
   if (k === 'turret') { const a = atan2(N / 2 - oy, N / 2 - ox) + (rnd() - .5) * 2; ox += cos(a) * 7; oy += sin(a) * 7; }
   for (let r = 0; r < 15; r++) for (let n = 0; n < 10 + r * 3; n++) {
     const a = rnd() * 6.28, x = Math.round(ox + cos(a) * r - s / 2), y = Math.round(oy + sin(a) * r - s / 2);
@@ -462,12 +472,16 @@ function spot(p, k) {
 function think(p) {
   const P = S.P[p], A = P.A, df = P.df || level(), mine = S.U.filter(u => u.p === p), army = mine.filter(u => u.k !== 'hauler'), n = k => S.B.reduce((c, b) => c + (b.p === p && b.k === k), 0);
   if (P.ai !== 2) { // 2 = garrison: never builds
-    let saving = false;
+    let saving = false, need = 900, grow = false;
     if (lowPower(p) && !buildState(p, 'gen')) { const c = spot(p, 'gen'); c && place(p, 'gen', ...c); }
     else for (const [k, c] of PLAN) if (n(k) < c && allowed(k) && !(S.vars.noSuper && k === 'super')) { const st = buildState(p, k); if (!st) { const c = spot(p, k); c && place(p, k, ...c); } else if (st.startsWith('Costs') && (c === 1 || army.length > 8 + c * 3)) saving = true; break; }
+    if (!S.vars.noExpand && allowed('hq') && S.t > 3000 && army.length >= 9 + n('hq') * 2 && !lowPower(p) && n('hq') < 3 && !S.B.some(b => b.p === p && b.k === 'hq' && b.c < 1)) { // look for another bed to settle beside
+      let R = null, bd = 1e9; for (const r of S.R) if (r.amt > 5000 && !inBase(p, r.x, r.y) && !S.B.some(b => foe(b.p, p) && !BUILDS[b.k].civ && hyp(cx(b) - r.x, cy(b) - r.y) < 20)) { const g = hyp(r.x - P.home[0], r.y - P.home[1]); if (g < bd) { bd = g; R = r; } }
+      if (R) { let done = false; if (army.some(u => UNITS[u.k].c !== 'air' && hyp(u.x - R.x, u.y - R.y) < 6)) for (let i = 0; i < 40 && !done; i++) { const a = rnd() * 6.28, d = 4.5 + rnd() * 4, x = Math.round(R.x + cos(a) * d - 1.5), y = Math.round(R.y + sin(a) * d - 1.5); if (canPlace(p, 'hq', x, y)) done = P.cash < DP(p).hq.cost ? true : !!place(p, 'hq', x, y); } if (P.cash < DP(p).hq.cost) { saving = true; need = DP(p).hq.cost; } if (!done) { const L = army.filter(u => !u.gd && !u.tg && UNITS[u.k].c !== 'air' && UNITS[u.k].r).slice(0, 3); if (L.length && S.t % 100 < df.think) order(L, 'am', R.x, R.y - 2.5); } } }
+    const spare = n('hq') > 1 && n('depot') < n('hq') + 1 && !buildState(p, 'depot') && spot(p, 'depot'); if (spare) place(p, 'depot', ...spare);
     const hs = mine.filter(u => u.k === 'hauler').length, hq = S.B.reduce((c, b) => c + (b.p === p ? b.q.filter(q => q.k === 'hauler').length : 0), 0);
-    if (hs + hq < Math.min(6, n('depot') * 2 + 1) && has(p, 'depot') && !train(p, 'hauler')) saving = true;
-    if (!saving || P.cash > 1500) {
+    if (hs + hq < Math.min(9, n('depot') * 2 + 1) && has(p, 'depot') && !train(p, 'hauler')) saving = true;
+    if (!saving || P.cash > need + 500) {
       const air = S.U.filter(u => foe(u.p, p) && UNITS[u.k].c === 'air').length, inf = S.U.filter(u => foe(u.p, p) && UNITS[u.k].c === 'inf').length;
       const cm = COMMANDERS[P.c]?.mod.rc || {}, W = { rifle: 3, rocket: 2 + air, spec: 1.6, eng: S.B.some(b => BUILDS[b.k].own && S.P[b.p].nt) && !mine.some(u => UNITS[u.k].capt) ? 1.5 : 0, scout: 1, apc: .5, tank: 6, flak: 1 + air * 2 + inf * .3, support: P.f === 2 ? 3 : .4, howitzer: 1.5, heavy: 4, gunship: 2.5, bomber: 1.5 }, w = {}; for (const r in W) w[ROLE[P.f][r]] = W[r] * (cm[r] ? 2 : 1);
       for (const b of S.B) if (b.p === p && b.c >= 1 && b.q.length < 1 && ['barracks', 'factory', 'pad'].includes(b.k)) {

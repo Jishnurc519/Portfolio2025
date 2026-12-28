@@ -16,7 +16,7 @@ const NET = {
   async enter(code, host) {
     if (this.busy) return; this.busy = true; this.err = ''; { const m = document.getElementById('mperr'); if (m) { m.textContent = 'Connecting…'; m.scrollIntoView?.({ block: 'nearest' }); } }
     try {
-      const r = await this.base.join('salt-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.st.rdy = 0; this.G = null;
+      const r = await this.base.join('salt4-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
       if (host) this.H = { map: this.H?.map || 'flats', ai: this.H?.ai || 0, d: this.H?.d ?? 1, t: Date.now(), kick: [] };
       this.unsub = [r.onPeers(() => this.peers(), () => this.lost())]; this.tell(); this.advert();
       try { localStorage.setItem('saltm:mp', JSON.stringify({ code, t: Date.now() })); } catch (e) {}
@@ -25,7 +25,7 @@ const NET = {
     this.busy = false;
   },
   lost() { if (!this.room) return; this.err = 'The connection to that game ended.'; const p = this.ui.playing() && this.on; this.leave(); if (p) this.ui.menu(); this.ui.show('mp'); },
-  leave() { this.unsub.forEach(f => f()); this.unsub = []; const r = this.room; this.room = null; this.on = false; this.G = null; this.host = false; try { r?.leave(); } catch (e) {} this.advert(); const w = document.getElementById('wait'); if (w) w.hidden = true; },
+  leave() { this.unsub.forEach(f => f()); this.unsub = []; const r = this.room; this.room = null; this.on = false; this.G = null; this.host = false; this.held = 0; try { r?.leave(); } catch (e) {} this.advert(); const w = document.getElementById('wait'); if (w) w.hidden = true; },
   advert() { try { this.base?.presence({ open: this.room && this.host && !this.on ? { code: this.code, name: this.st.name || 'Someone', n: this.members().length } : null }); } catch (e) {} },
   tell() { // my lobby state, whole
     if (!this.room) return; const s = this.st; const p = { l: { id: this.cid, n: s.name || 'Player', f: s.f, c: s.c, m: s.team, r: s.rdy, h: this.host ? 1 : 0 }, H: this.host ? this.H : null, go: this.on ? this.G.go : null };
@@ -39,8 +39,8 @@ const NET = {
     if (!this.room) return; if (this.on) { this.hear(); return; }
     const s = this.settings(); this.advert();
     const go = [s?.go, ...this.room.peers().map(p => p.presence.go)].find(g => g && g.g !== this.done && Array.isArray(g.P) && g.P.some(p => p?.id === this.cid)); if (go) { this.start(go); return; }
-    const M = this.members(); if (this.host && this.room.peers().some(p => !p.sameTab && p.presence.l?.h && num(p.presence.H?.t, 0, 1e15) < this.H.t)) { this.host = false; this.H = null; this.st.rdy = 0; this.tell(); } // two hosts met: the first one keeps the room
-    if (M.some(m => m.host)) this.noHost = 0; else if (!this.noHost) { this.noHost = performance.now(); setTimeout(() => this.peers(), 41000); } else if (performance.now() - this.noHost > 40000 && M[0].me && !this.room.peers().some(p => p.presence.go)) { this.host = true; this.H = { map: 'flats', ai: 0, d: 1, t: Date.now() }; this.st.rdy = 0; this.tell(); } // the host left: the next person takes over
+    const M = this.members(); if (this.host && this.room.peers().some(p => !p.sameTab && p.presence.l?.h && num(p.presence.H?.t, 0, 1e15) < this.H.t)) { this.host = false; this.H = null; this.st.rdy = this.held || 0; this.held = 0; this.tell(); } // two hosts met: the first one keeps the room
+    if (M.some(m => m.host)) this.noHost = 0; else if (!this.noHost) { this.noHost = performance.now(); setTimeout(() => this.peers(), this.after ? 5000 : 41000); } else if (performance.now() - this.noHost > (this.after ? 4500 : 40000) && M[0].me && !this.room.peers().some(p => p.presence.go)) { this.host = true; this.H = { map: 'flats', ai: 0, d: 1, t: Date.now() }; this.held = this.st.rdy; this.st.rdy = 0; this.tell(); } // the host left: the next person takes over
     if (this.ui.screen() === 'lobby') this.lobby();
   },
   // ---------- the battle ----------
@@ -110,7 +110,7 @@ const NET = {
     const G = this.G, sn = new Set(S.B.filter(b => b.sn).map(b => b.id)), was = N === (MAPS[S.map].size || 72) ? seen.slice() : null; loadSave(raw); if (was && was.length === seen.length) seen.set(was); else seen.fill(0); for (const b of S.B) b.sn = b.p === ME || sn.has(b.id) ? 1 : 0; sight();
     Object.assign(G, { ep, turn, tick: tick0, acc: 0, drop: Object.fromEntries(Object.entries(drop).map(([k, v]) => [k, num(v, 0, 1e7)])), mine: {}, q: [], sealed: turn + LAG - (tick0 ? 0 : 0), seen: G.P.map(() => turn + LAG), inp: G.P.map(() => ({})), ex: G.P.map(() => turn), hash: {}, want: 0, stall: 0 }); G.last = G.last.map(() => performance.now()); if (S.P[ME].ai) S.P[ME].ai = 0; this.ui.reset(); this.push(true); },
   ended() { if (this.G) this.done = this.G.go.g; const w = document.getElementById('wait'); if (w) w.hidden = true; if (this.host && this.H) delete this.H.go; try { this.room?.presence({ go: null, H: this.host ? this.H : null }); } catch (e) {} },
-  again() { this.on = false; this.G = null; this.st.rdy = 0; this.noHost = 0; try { this.room?.presence({ b: null }); } catch (e) {} this.tell(); this.advert(); },
+  again() { this.on = false; this.G = null; this.st.rdy = 0; this.held = 0; this.noHost = 0; this.after = true; try { this.room?.presence({ b: null }); } catch (e) {} this.tell(); this.advert(); },
   say(i) { if (!this.G) return; this.G.say = { t: performance.now(), m: [i, Date.now() % 1e6] }; this.ui.toast('You: ' + SAY[i]); this.push(true); },
   // ---------- screens ----------
   click(a, v, b) {
@@ -132,7 +132,7 @@ const SAY = ['Attack now!', 'I need help!', 'Defend your base', 'Hold on, one se
 const H5 = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 function exec(p, c) { // one player's order. Never trust it: check ownership, names and numbers
   if (!Array.isArray(c) || S.P[p].out || S.P[p].ai) return; const [t, a] = c, at = v => typeof v === 'number' && v >= 0 && v < N ? v : N / 2, mine = id => { const e = get(id); return e && e.p === p ? e : null; }, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  if (t === 'b' && own(BUILDS, a) && !BUILDS[a].civ && a !== 'hq') place(p, a, Math.floor(at(c[2])), Math.floor(at(c[3])));
+  if (t === 'b' && own(BUILDS, a) && !BUILDS[a].civ) place(p, a, Math.floor(at(c[2])), Math.floor(at(c[3])));
   else if (t === 't' && (own(UNITS, a) && a !== 'truck' || own(UPGRADES, a))) train(p, a); else if (t === 'c' && (own(UNITS, a) || own(UPGRADES, a))) untrain(p, a);
   else if (t === 'k' && powsOf(p).includes(a) && a !== 'super') pickPower(p, a); else if (t === 'p' && powsOf(p).includes(a)) usePower(p, a, at(c[2]), at(c[3]));
   else if (t === 'r') { const b = mine(a); if (b && b.k in BUILDS) { b.rx = at(c[2]); b.ry = at(c[3]); } } else if (t === 'h') { const b = mine(a); if (b && b.k in BUILDS) b.rep = b.rep ? 0 : 1; }

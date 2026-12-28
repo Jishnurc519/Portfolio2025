@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Salt Meridian</title>
+<meta name="description" content="A 3D real-time strategy game for your phone. Three sides, 21 missions, and online battles with friends."><meta name="theme-color" content="#24131f">
+<meta property="og:title" content="Salt Meridian"><meta property="og:description" content="A 3D real-time strategy game for your phone. Three sides, 21 missions, and online battles with friends."><meta property="og:type" content="website"><meta property="og:image" content="https://jishnurc519.github.io/Portfolio2025/salt-meridian/preview.jpg"><meta property="og:url" content="https://jishnurc519.github.io/Portfolio2025/salt-meridian/"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Salt Meridian">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#24131f;--ink2:#38202f;--line:#5c3d50;--salt:#f8eee8;--dim:#cdb6bd;--lith:#35d0c0;--hot:#ff6a4d;--sun:#ffd76a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#1c0f19;color:var(--salt);font:600 15px/1.35 'Saira Semi Condensed',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:var(--ink2);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96)}button:focus-visible{outline:3px solid var(--lith);outline-offset:1px}button:disabled{opacity:.45}
+[hidden]{display:none!important}
+.go{background:var(--lith);border-color:var(--lith);color:#0b2b2a;font-weight:700}.bad{background:var(--hot);border-color:var(--hot);color:#2c0d08;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Battlefield"></canvas>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud>*,#side>*,#sel>*{pointer-events:auto}
+#top{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:stretch;background:var(--ink);border-bottom:2px solid var(--line)}
+#top>div{display:flex;align-items:center;gap:6px;padding:0 10px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+#top svg{width:18px;height:18px;flex:none}#top .low{color:var(--hot)}#top button{border-radius:0;border-width:0 0 0 1px;min-width:52px}#clk{margin-left:auto;color:var(--dim);font-size:15px!important}
+#mm{position:absolute;top:52px;left:8px;width:112px;height:112px;border:2px solid var(--ink);border-radius:4px;background:#1c0f19;touch-action:none}
+#goal{position:absolute;top:52px;left:128px;right:8px;padding:0;margin:0;list-style:none;font-size:14px;text-shadow:0 1px 2px #1c0f19,0 0 6px #1c0f19;pointer-events:none!important}
+#goal li{padding-left:18px;position:relative}#goal li::before{content:'';position:absolute;left:0;top:4px;width:9px;height:9px;border:2px solid var(--salt);border-radius:2px}#goal li.y{color:var(--lith)}#goal li.y::before{background:var(--lith);border-color:var(--lith)}
+#goal p{margin:6px 0 0;padding:6px 9px;background:var(--sun);color:#33200a;border-radius:5px;text-shadow:none;display:inline-block}
+#toast{position:absolute;top:174px;left:12px;right:12px;text-align:center;pointer-events:none!important}#toast span{display:inline-block;background:var(--ink);padding:5px 12px;border-radius:5px;margin:2px}#toast .hot{background:var(--hot);color:#2c0d08}
+#goal li[style]::before{background:var(--k)!important;border-color:var(--salt)!important}#goal li.sw::before{border-radius:50%;border-color:var(--sun)}#goal li.sw.hot{color:var(--hot)}#goal li.sw.hot::before{border-color:var(--hot)}
+#radio{position:absolute;pointer-events:none!important;left:8px;right:68px;top:208px;max-width:430px;text-align:left;background:var(--ink);border:0;border-top:4px solid var(--f);border-radius:4px;padding:7px 11px 9px;font-weight:500;font-size:15px;line-height:1.35}#radio b{display:block;font-size:14px;color:var(--sun)}#radio span{display:block}
+#wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--ink);border:2px solid var(--sun);border-radius:8px;padding:14px 18px;text-align:center;width:min(320px,86vw)}#wait b{display:block}#wait button{margin-top:10px;width:100%}
+#dock{position:absolute;left:0;right:0;bottom:0;background:var(--ink);border-top:2px solid var(--line)}
+#side{position:absolute;right:8px;bottom:calc(100% + 8px);display:grid;gap:6px;pointer-events:none}
+#side button{width:52px;height:48px;padding:0;font-size:14px;background:var(--ink);position:relative}#side button.on,#sel button.on{background:var(--sun);color:#33200a;border-color:var(--sun)}#side small{display:block;font-size:13px;color:var(--lith);line-height:1}
+#side .g:not(.has){color:var(--dim);opacity:.8}
+#sel{position:absolute;left:8px;right:68px;bottom:calc(100% + 8px);display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+#sel b{background:var(--ink);border-radius:6px;padding:7px 10px;font-size:15px;line-height:1.2;flex:0 1 auto}#sel b i{display:block;font-style:normal;color:var(--dim);font-size:13px;font-weight:600}
+#sel button{background:var(--ink)}
+#cards{display:flex;gap:6px;padding:8px;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none}#cards::-webkit-scrollbar{display:none}
+.card{flex:none;width:102px;height:104px;padding:0;position:relative;overflow:hidden;text-align:left;border-width:1px;touch-action:pan-x;background:var(--ink2)}
+.card img{position:absolute;left:0;right:0;top:0;width:100%;height:64px;object-fit:cover;pointer-events:none}.card .nm{position:absolute;left:6px;right:4px;bottom:20px;font-size:14px;line-height:1.1;white-space:nowrap}.card .ct{right:4px;overflow:hidden;text-overflow:ellipsis;position:absolute;left:6px;bottom:4px;font-size:13px;color:var(--lith);line-height:1.1;white-space:nowrap}
+.card.no img{filter:grayscale(1);opacity:.45}.card.no .nm{color:var(--dim)}.card.no .ct{color:var(--sun)}
+.card .pr{position:absolute;left:0;bottom:0;height:3px;background:var(--lith);width:0}.card .qn{position:absolute;right:0;top:0;width:36px;height:36px;display:grid;place-items:center;background:var(--sun);color:#33200a;font-weight:700;border-radius:0 0 0 8px}
+.card.pw{width:150px;padding:8px;display:flex;flex-direction:column;justify-content:flex-start;white-space:normal}.card.pw .nm{position:static;font-size:16px;display:block}.card.pw em{font-style:normal;font-size:13px;line-height:1.2;color:var(--dim);display:block;margin-top:3px}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}#tabs button{border:0;border-radius:0;border-right:1px solid var(--line);height:50px;background:none;font-size:17px}#tabs button.on{background:var(--ink2);box-shadow:inset 0 3px var(--lith)}#tabs i{font-style:normal;background:var(--sun);color:#33200a;border-radius:9px;padding:0 7px;margin-left:6px;font-size:14px}
+#aim{position:absolute;left:0;right:0;bottom:0;background:var(--ink);border-top:2px solid var(--lith);padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}#aim p{grid-column:1/-1;margin:0}#aim button{min-height:52px;font-size:17px}
+#box{position:absolute;border:2px solid var(--lith);background:#35d0c033;pointer-events:none!important}
+@media (orientation:landscape) and (max-height:560px){#dock{display:grid;grid-template-columns:112px 1fr;align-items:stretch}#tabs{order:-1;grid-template-columns:1fr;border:0;border-right:1px solid var(--line)}#tabs button{height:auto;min-height:44px;font-size:15px;border-right:0;padding:0 6px}#side{grid-template-columns:1fr 1fr}#sel{right:128px}#goal{right:90px}#toast{top:52px;left:30%;right:20%}#mm{width:96px;height:96px}#goal{left:112px}#radio{top:154px;right:46%}}
+</style>
+<div id="hud" hidden>
+  <div id="top"><div><svg viewBox="0 0 20 20"><path d="M10 1l8 4.6v8.8L10 19l-8-4.6V5.6z" fill="#35d0c0"/><path d="M10 1l8 4.6-8 4.4-8-4.4z" fill="#aefcf0"/></svg><span id="cash">0</span></div><div id="pwr"><svg viewBox="0 0 20 20"><path d="M12 1L3 12h6l-2 7 10-12h-6z" fill="#ffd76a"/></svg><span></span></div><div id="cap"></div><div id="clk"></div><button id="menu" aria-label="Pause and menu"><svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z" fill="#f8eee8"/></svg></button></div>
+  <canvas id="mm" width="144" height="144" aria-label="Map"></canvas>
+  <ul id="goal"></ul><div id="toast" role="status"></div><div id="radio" role="status" hidden><b></b><span></span></div><div id="box" hidden></div>
+  <div id="dock"><div id="sel"></div><div id="side"></div><div id="cards" hidden></div><div id="tabs"></div></div>
+  <div id="wait" role="status" hidden><b></b><button id="waitb" hidden></button></div>
+  <div id="aim" hidden><p id="aimt"></p><button id="aimx">Cancel</button><button id="aimy" class="go"></button></div>
+</div>
+<style>
+#scr{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;background:linear-gradient(#24131f00 30%,#24131fdd 62%,#24131f)}
+#scr.solid{background:#24131fee}#scr>div{width:min(560px,100%);margin:auto auto 0;padding:20px 18px 26px;display:grid;gap:10px}#scr.solid>div{margin:auto}
+#scr h1{font:400 clamp(46px,15vw,84px)/.88 'Saira Stencil One',Impact,sans-serif;margin:0 0 6px;text-shadow:0 3px 0 #24131f}#scr h2{font:400 34px/1 'Saira Stencil One',Impact,sans-serif;margin:0}#scr p{margin:0;font-weight:500;font-size:16px;line-height:1.45}#scr .d{color:var(--dim)}
+#scr button{min-height:52px;font-size:18px;text-align:left}#scr .r{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}#scr .r button{text-align:center;padding:4px;font-size:16px;min-height:46px}#scr button small{display:block;font-size:14px;font-weight:500;opacity:.85;line-height:1.25}#scr button.on{border-color:var(--lith);box-shadow:inset 0 0 0 2px var(--lith)}
+#scr .two .r{grid-auto-flow:row;grid-template-columns:1fr 1fr}#scr .fac{padding:10px 12px 10px 74px;position:relative;min-height:68px}#scr .fac img{position:absolute;left:4px;top:50%;width:66px;transform:translateY(-50%)}#scr .ms{display:grid;grid-template-columns:34px 1fr;align-items:center;padding:10px 12px}#scr .ms>span:first-child{font:400 24px/1 'Saira Stencil One',Impact,sans-serif;color:var(--sun)}
+#scr input{font:600 18px/1.2 'Saira Semi Condensed',system-ui,sans-serif;color:var(--salt);background:#1c0f19;border:1px solid var(--line);border-radius:6px;min-height:50px;padding:0 14px;width:100%;user-select:text;-webkit-user-select:text}#scr input:focus{outline:2px solid var(--lith)}#scr input.code{text-transform:uppercase;letter-spacing:.2em;font-size:24px}#scr .big{font:400 44px/1 'Saira Stencil One',Impact,sans-serif;color:var(--sun);letter-spacing:.08em}#scr .pl{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;background:var(--ink2);border-radius:6px;padding:9px 12px}#scr .pl i{width:14px;height:34px;border-radius:3px}#scr .pl small{display:block;color:var(--dim);font-weight:500}#scr .pl button{min-height:40px;padding:0 12px;font-size:15px}
+#scr dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-weight:500}#scr dt{font-weight:700;color:var(--lith)}#scr dd{margin:0}#scr .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#scr .st div{font-size:14px;color:var(--dim)}#scr .st b{display:block;font-size:26px;color:var(--salt);line-height:1.1}
+</style>
+<div id="scr"><div id="pg"><h1>Salt Meridian</h1><p id="ld">Raising the dust…</p></div></div>
+<script src="three.min.js"></script><script src="peerjs.min.js"></script><script src="webroom.js"></script>
+<script src="data.js"></script><script src="sim.js"></script><script src="missions.js"></script><script src="gfx.js"></script><script src="models.js"></script><script src="view.js"></script><script src="save.js"></script><script src="net.js"></script><script src="ui.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>

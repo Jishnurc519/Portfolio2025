@@ -1,8 +1,3 @@
-// Fresh files when online, the last copy when not. Solo play then works without a connection.
-const C = 'salt-meridian';
+// The game moved to ../sand-wars/. This clears the copy that older visits kept.
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(clients.claim()));
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(C).then(c => c.put(e.request, k))); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
-});
+self.addEventListener('activate', e => e.waitUntil(caches.delete('salt-meridian').then(() => self.registration.unregister())));

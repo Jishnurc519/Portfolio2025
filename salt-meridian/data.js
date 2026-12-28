@@ -1,4 +1,4 @@
-// Salt Meridian: rules data. Costs in lithium, times in seconds, distances in map cells.
+// Sand Wars: rules data. Costs in lithium, times in seconds, distances in map cells.
 let N = 72; const TPS = 20;
 
 const FACTIONS = [

@@ -1,4 +1,4 @@
-// Salt Meridian: 3D view. Reads S, never changes it.
+// Sand Wars: 3D view. Reads S, never changes it.
 let R3, scene, cam, sun, hemi, fogTex, fogBuf, fogCur, world, pools = {}, geoCache = {}, matW, matPlain, envRT, icons = {}, vq = { shadow: true, ratio: 2 };
 const camS = { x: 14, z: 58, d: 26, shake: 0 };
 const GREY = 0xb9a79c;
@@ -223,7 +223,7 @@ const view = {
     const id = k + f; if (icons[id]) return icons[id];
     if (!this.ic) { const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xfff0dd, 3.2); l.position.set(3, 6, 4); s.add(l, new THREE.HemisphereLight(0xdfe6ff, 0xa08478, 1.5)); const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(216, 168); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; this.ic = { s, r, c: new THREE.PerspectiveCamera(24, 144 / 112, .1, 50) }; }
     const { s, r, c } = this.ic, ms = geo(k, f).map(g => new THREE.Mesh(g, matPlain)); ms.forEach(m => { m.rotation.y = k in BUILDS ? .5 : -.55; s.add(m); });
-    const z = k in BUILDS ? BUILDS[k].s * 1.55 + (k === 'super' || k === 'aatower' ? 1.5 : .6) : UNITS[k].c === 'inf' ? 1.35 : UNITS[k].c === 'air' ? (UNITS[k].role === 'gunship' ? 2.6 : 3.2) : k === 'anvil' ? 2.7 : 2.2, y = UNITS[k]?.c === 'air' ? .1 : k in BUILDS ? .35 + BUILDS[k].s * .13 : UNITS[k].c === 'inf' ? .33 : .42;
+    const z = k in BUILDS ? BUILDS[k].s * 1.55 + (k === 'mast' ? 3.4 : k === 'super' || k === 'aatower' ? 1.5 : .6) : UNITS[k].c === 'inf' ? 1.35 : UNITS[k].c === 'air' ? (UNITS[k].role === 'gunship' ? 2.6 : 3.2) : k === 'anvil' ? 2.7 : 2.2, y = UNITS[k]?.c === 'air' ? .1 : k === 'mast' ? 1.35 : k in BUILDS ? .35 + BUILDS[k].s * .13 : UNITS[k].c === 'inf' ? .33 : .42;
     c.position.set(z * 1.2, y + z * 1.05, z * 1.75); c.lookAt(0, y, 0); r.render(s, c); ms.forEach(m => s.remove(m)); return icons[id] = r.domElement.toDataURL();
   },
 };

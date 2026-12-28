@@ -1,4 +1,4 @@
-// Salt Meridian: every model is built here from simple solids, then merged into one mesh per part. Forward is +x.
+// Sand Wars: every model is built here from simple solids, then merged into one mesh per part. Forward is +x.
 const C = { hull: 0xb3aa98, dark: 0x4c4e54, steel: 0x8a8d92, track: 0x26262a, glass: 0x1d3a44, conc: 0xa8a198, conc2: 0x85807a, warn: 0xd9a21c, glow: 0x9ffcf0, skin: 0x574a3c, wood: 0x7d5c3e, cloth: 0xb79f7a, lamp: 0xffdf9e, red: 0xff4a35, panel: 0x16284f, lith: 0x2fd3c2 };
 const X9 = Math.PI / 2;
 Object.assign(MAT, { [C.track]: [.95, 0, 0, 1], [C.dark]: [.55, .6, 0, 0], [C.steel]: [.42, .85, 0, 0], [C.glass]: [.12, .4, .0, 1], [C.conc]: [.9, 0, 0, 2], [C.conc2]: [.92, 0, 0, 2], [C.glow]: [.3, 0, 1, 1], [C.warn]: [.6, .1, 0, 0], [C.skin]: [.85, 0, 0, 3], [C.wood]: [.9, 0, 0, 3], [C.cloth]: [.95, 0, 0, 3], [C.lamp]: [.4, 0, 1.6, 1], [C.red]: [.4, 0, 1.2, 1], [C.panel]: [.18, .55, 0, 1], [C.lith]: [.15, 0, .5, 1] });

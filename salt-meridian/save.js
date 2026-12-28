@@ -1,4 +1,4 @@
-// Salt Meridian: saves. Written to this browser at once, and copied to the player's private online store when signed in,
+// Sand Wars: saves. Written to this browser at once, and copied to the player's private online store when signed in,
 // so a battle can carry on from another device. Keys: auto, s1, s2, s3, prog, set. An empty d marks a deleted save.
 const store = {
   mem: {}, db: null, q: {}, busy: {}, onchange() {},

@@ -1,4 +1,4 @@
-// Salt Meridian: battle simulation. No drawing here. The whole battle lives in S, which is plain JSON, so a save is S itself.
+// Sand Wars: battle simulation. No drawing here. The whole battle lives in S, which is plain JSON, so a save is S itself.
 let S = null, terr = null, occ = null, flowVer = 0, flows = new Map(), vis = null, seen = null, EV = [], demo = false;
 const rnd = () => { S.rs = (S.rs * 1664525 + 1013904223) >>> 0; return S.rs / 4294967296; };
 const idx = (x, y) => (y | 0) * N + (x | 0);

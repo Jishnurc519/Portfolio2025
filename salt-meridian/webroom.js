@@ -1,4 +1,4 @@
-// Salt Meridian on its own website: friends connect directly, phone to phone, over WebRTC (PeerJS finds them for each other).
+// Sand Wars on its own website: friends connect directly, phone to phone, over WebRTC (PeerJS finds them for each other).
 // One phone in the room passes everyone's messages on. If it vanishes, the others elect a new one by themselves.
 // Offers the same small interface the game uses inside Claude: join, presence, peers, onPeers, leave.
 window.SITE = true;

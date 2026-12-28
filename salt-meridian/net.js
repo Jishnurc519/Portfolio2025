@@ -1,4 +1,4 @@
-// Salt Meridian: playing with friends.
+// Sand Wars: playing with friends.
 // Every phone runs the same battle. Only orders travel, tagged with the turn they happen on, and nobody starts a turn until
 // everybody's orders for it have arrived. All of it rides on presence (latest state wins, resent on reconnect), which guests may use too.
 const TURN = 3, LAG = 3, CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // ticks per turn, turns between giving an order and seeing it
@@ -118,7 +118,7 @@ const NET = {
     if (a === 'mp') { this.err = ''; U.show('mp'); this.open().then(() => { if (U.screen() === 'mp') U.show('mp'); }); return true; }
     if (a === 'mphost') { name(); this.enter(Array.from({ length: 5 }, () => CODE[Math.random() * CODE.length | 0]).join(''), true); return true; }
     if (a === 'mpjoin') { name(); const c = (v || document.getElementById('code').value).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) { U.toast('A code has five letters or numbers', 1); this.err = 'A code has five letters or numbers.'; const m = document.getElementById('mperr'); if (m) m.textContent = this.err; return true; } this.enter(c, false); return true; }
-    if (a === 'mpshare') { const url = location.href.split('#')[0] + '#join-' + this.code, t = 'Join my Salt Meridian battle. Code ' + this.code; (navigator.share ? navigator.share({ title: 'Salt Meridian', text: t, url }) : navigator.clipboard.writeText(url).then(() => U.toast('Invite link copied'))).catch(() => { const e = document.getElementById('link'); if (e) e.textContent = url; }); return true; }
+    if (a === 'mpshare') { const url = location.href.split('#')[0] + '#join-' + this.code, t = 'Join my Sand Wars battle. Code ' + this.code; (navigator.share ? navigator.share({ title: 'Sand Wars', text: t, url }) : navigator.clipboard.writeText(url).then(() => U.toast('Invite link copied'))).catch(() => { const e = document.getElementById('link'); if (e) e.textContent = url; }); return true; }
     if (a === 'mpleave') { this.leave(); U.show('mp'); return true; } if (a === 'mpready') { this.st.rdy = this.st.rdy ? 0 : 1; this.tell(); this.lobby(); return true; }
     if (a === 'mpgo') { this.launch(); return true; } if (a === 'mpagain') { this.again(); U.menuDemo ? U.menuDemo() : 0; U.lobbyBack(); return true; } if (a === 'mpquit') { U.menu(); return true; } if (a === 'say') { this.say(+v); document.getElementById('scr').hidden = true; return true; }
     return false; },

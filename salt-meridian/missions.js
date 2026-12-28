@@ -1,4 +1,4 @@
-// Salt Meridian: campaigns. Each mission sets up a battle and says when it is won or lost.
+// Sand Wars: campaigns. Each mission sets up a battle and says when it is won or lost.
 const cnt = (p, k) => S.B.filter(b => b.p === p && b.k === k && b.c >= 1).length;
 const clock = s => { s = Math.max(0, Math.ceil(s)); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 const secs = () => S.t / TPS;

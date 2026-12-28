@@ -25,8 +25,8 @@ button:active{transform:scale(.96)}button:focus-visible{outline:3px solid var(--
 #top>div{display:flex;align-items:center;gap:6px;padding:0 10px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 #top svg{width:18px;height:18px;flex:none}#top .low{color:var(--hot)}#top button{border-radius:0;border-width:0 0 0 1px;min-width:52px}#clk{margin-left:auto;color:var(--dim);font-size:15px!important}
 #mm{position:absolute;top:52px;left:8px;width:112px;height:112px;border:2px solid var(--ink);border-radius:4px;background:#050506;touch-action:none}
-#goal{position:absolute;top:52px;left:128px;right:8px;padding:0;margin:0;list-style:none;font-size:14px;text-shadow:0 1px 2px #050506,0 0 6px #050506;pointer-events:none!important}
-#goal li{padding-left:18px;position:relative}#goal li::before{content:'';position:absolute;left:0;top:4px;width:9px;height:9px;border:2px solid var(--salt);border-radius:2px}#goal li.y{color:var(--lith)}#goal li.y::before{background:var(--lith);border-color:var(--lith)}
+#goal{position:absolute;top:52px;left:128px;right:8px;padding:0;margin:0;list-style:none;font-size:14px;width:fit-content;text-shadow:0 1px 2px #050506,0 0 6px #050506;pointer-events:none!important}
+#goal li{background:rgba(5,5,6,.62);width:fit-content;padding:1px 7px 1px 22px;position:relative}#goal li::before{content:'';position:absolute;left:5px;top:5px;width:9px;height:9px;border:2px solid var(--salt);border-radius:2px}#goal li.y{color:var(--lith)}#goal li.y::before{background:var(--lith);border-color:var(--lith)}
 #goal p{margin:6px 0 0;padding:6px 9px;background:var(--sun);color:#0b0b0c;border-radius:5px;text-shadow:none;display:inline-block}
 #toast{position:absolute;top:174px;left:12px;right:12px;text-align:center;pointer-events:none!important}#toast span{display:inline-block;background:var(--ink);padding:5px 12px;border-radius:5px;margin:2px}#toast .hot{background:var(--hot);color:#2c0d08}
 #goal li[style]::before{background:var(--k)!important;border-color:var(--salt)!important}#goal li.sw::before{border-radius:50%;border-color:var(--sun)}#goal li.sw.hot{color:var(--hot)}#goal li.sw.hot::before{border-color:var(--hot)}

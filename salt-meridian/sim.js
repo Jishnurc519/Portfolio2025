@@ -221,6 +221,7 @@ function untrain(p, k) {
 }
 function sell(b) { S.P[b.p].cash += Math.round(def(b).cost * .5 * b.hp / def(b).hp); for (const q of b.q) S.P[b.p].cash += (UPGRADES[q.k] || DP(b.p)[q.k]).cost; b.hp = -1; b.sold = 1; }
 function order(us, t, x, y, tid) { // t: m move, am advance, a attack, h harvest, s stop
+  const T0 = t === 'a' ? get(tid) : null; if (t === 'a') { if (!T0) return; x = cx(T0); y = cy(T0); } if (!(x >= 0 && y >= 0)) return; // an attack always knows where it is going
   const used = new Set(), fc = idx(Math.max(1, Math.min(N - 2, x)), Math.max(1, Math.min(N - 2, y)));
   for (const u of us) {
     u.tg = 0; u.st = 0;
@@ -228,8 +229,10 @@ function order(us, t, x, y, tid) { // t: m move, am advance, a attack, h harvest
     if (u.k === 'hauler') { if (t === 'h') { u.f = tid; u.h = u.ld ? 2 : 0; u.o = null; } else if (t !== 'a') { const g = freeNear(x, y, used); u.o = { t: 'm', x: g[0], y: g[1], f: fc }; } continue; }
     if (t === 'g' && UNITS[u.k].c === 'inf' || t === 'c' && UNITS[u.k].capt) { u.o = { t, id: tid }; continue; }
     if (t === 'g' || t === 'c') continue;
-    if (t === 'a' && UNITS[u.k].r) { u.o = { t, id: tid }; u.tg = tid; continue; }
-    if (t === 'h' || t === 'a') t = 'm'; const tt = UNITS[u.k].r || UNITS[u.k].heal ? t : 'm';
+    if (t === 'a') { const d = UNITS[u.k], can = d.r && MATRIX[d.w]?.[def(T0).c]; if (can) { u.o = { t, id: tid }; u.tg = tid; continue; }
+      // cannot hurt it: gunners come along and fight what they can, the unarmed follow and stop short
+      const D = hyp(u.x - x, u.y - y) || 1, k = d.r ? 0 : Math.min(D, 7) / D, p = freeNear(x + (u.x - x) * k, y + (u.y - y) * k, used, d.hov); used.add(idx(p[0], p[1])); u.o = { t: d.r ? 'am' : 'm', x: p[0], y: p[1], f: idx(p[0], p[1]) }; u.ax = p[0]; u.ay = p[1]; continue; }
+    if (t === 'h') t = 'm'; const tt = UNITS[u.k].r || UNITS[u.k].heal ? t : 'm';
     const g = freeNear(x, y, used, UNITS[u.k].hov); if (UNITS[u.k].role !== 'truck') { const X = g[0] | 0, Y = g[1] | 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) used.add(idx(X + i, Y + j)); } u.o = { t: tt, x: g[0], y: g[1], f: fc }; u.ax = g[0]; u.ay = g[1];
   }
 }

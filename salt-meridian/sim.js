@@ -424,7 +424,7 @@ function tick0() {
     const B = UNITS[b.k]; if ((A.c === 'air') !== (B.c === 'air')) continue;
     const r = FOOT[A.role] + FOOT[B.role], l = hyp(dx, dy) || .01; if (l < r) { const f = Math.min(.12, (r - l) * .16), X = dx / l * f || .02, Y = dy / l * f; nudge(a, -X, -Y, A.c === 'air'); nudge(b, X, Y, A.c === 'air'); } } }
   // shells in flight
-  for (const j of S.J) if (S.t >= j.b) { const t = get(j.g); j.x1 = 1; if (t && t.hp > 0 && hyp(cx(t) - j.tx, cy(t) - j.ty) < (isB(t) ? 2.5 : 1.6)) hurt(t, j.d, j.w, j.s); if (j.r) splash(j.tx, j.ty, j.r, j.d * .6, j.w, j.p, j.s, j.g); EV.push({ e: 'boom', w: j.w, x: j.tx, y: j.ty, r: j.r, ta: j.ta, k: get(j.s)?.k }); }
+  for (const j of S.J) if (S.t >= j.b) { const t = get(j.g); j.x1 = 1; if (t && t.hp > 0 && hyp(cx(t) - j.tx, cy(t) - j.ty) < (isB(t) ? 2.5 : 1.6)) hurt(t, j.d, j.w, j.s); if (j.r) splash(j.tx, j.ty, j.r, j.d * .6, j.w, j.p, j.s, j.g); EV.push({ e: 'boom', w: j.w, x: j.tx, y: j.ty, r: j.r, ta: j.ta, k: get(j.s)?.k, a: atan2(j.ty - j.y, j.tx - j.x) }); }
   S.J = S.J.filter(j => !j.x1);
   for (const e of S.E) effect(e, S.t - e.t);
   S.E = S.E.filter(e => S.t - e.t < 460);

@@ -143,6 +143,8 @@ const FAQ = [
     ['Why has my hauler stopped?', 'It only works beds inside the ring of one of your bases, and the beds there may be empty. Take a squad to a new bed and build a Command next to it. Or build an Exchange, or capture a brine well.'],
     ['How do I build a second base?', 'Send any ground squad to the spot, open Build and choose New base. It has to be well away from your other base and from enemy buildings.'],
     ['How do I see what a unit does during a battle?', 'Tap the i on its card, or hold the card down.'],
+    ['Why is the map different every time?', 'The salt moves. Every battle rolls new ridges, brine, beds and ruins, and both sides always get the same ground. Missions keep their story and their places, but what lies between them shifts.'],
+    ['What are the pale, cracked patches?', 'Thin crust over old brine. Vehicles wear it down, heavy ones fastest, and when it goes it takes whatever is on top with it. The hole stays for the rest of the battle and only hover units can cross it. You can use that.'],
     ['How do hidden units work?', 'Units marked as hidden cannot be seen until they fire. Scouts, turrets and air towers find them from close by. The Compact marksman is hidden only while still.'],
     ['How do I earn powers?', 'Destroy enemies to earn command stars, then spend them under Powers. Every side has its own list, from a quick look at the map up to a wide lane of bombs.'],
     ['How many missions are there?', 'Twenty-one, seven for each side, each on Easy, Normal or Hard. There is also skirmish on twelve maps, the long table, and battles with friends.'],

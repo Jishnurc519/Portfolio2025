@@ -16,7 +16,7 @@ const NET = {
   async enter(code, host) {
     if (this.busy) return; this.busy = true; this.err = ''; { const m = document.getElementById('mperr'); if (m) { m.textContent = 'Connecting…'; m.scrollIntoView?.({ block: 'nearest' }); } }
     try {
-      const r = await this.base.join('salt4-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
+      const r = await this.base.join('salt5-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
       if (host) this.H = { map: this.H?.map || 'flats', ai: this.H?.ai || 0, d: this.H?.d ?? 1, t: Date.now(), kick: [] };
       this.unsub = [r.onPeers(() => this.peers(), () => this.lost())]; this.tell(); this.advert();
       try { localStorage.setItem('saltm:mp', JSON.stringify({ code, t: Date.now() })); } catch (e) {}
@@ -49,7 +49,7 @@ const NET = {
     if (new Set(P.map(p => p.team)).size < 2) { this.ui.toast('Everyone is on one team. Change a team or add a computer.', 1); return; }
     // two sides start in opposite corners, team mates share an edge
     const T = [...new Set(P.map(p => p.team))], order4 = P.length === 2 ? [[0], [1]] : [[0, 2], [1, 3]], used = new Set(); P.forEach(p => { const pref = order4[T.indexOf(p.team) % 2].concat([0, 1, 2, 3]); p.at = pref.find(a => !used.has(a)); used.add(p.at); });
-    this.H.go = { g: Math.random().toString(36).slice(2, 9), seed: 1 + (Math.random() * 900 | 0), map: s.map, d: s.d, sky: ['day', 'dawn', 'dusk'][Math.random() * 3 | 0], P }; this.tell(); this.start(this.H.go);
+    this.H.go = { g: Math.random().toString(36).slice(2, 9), seed: 1 + (Math.random() * 90000 | 0), map: s.map, d: s.d, sky: ['day', 'dawn', 'dusk'][Math.random() * 3 | 0], P }; this.tell(); this.start(this.H.go);
   },
   start(go) {
     const P = go.P.slice(0, 4).map(p => ({ id: String(p.id || '').slice(0, 12), n: clean(p.n), f: num(p.f, 0, 2), c: num(p.c, -1, 8), team: num(p.team, 1, 9), at: num(p.at, 0, 3) })); this.on = true; ME = P.findIndex(p => p.id === this.cid);
@@ -57,7 +57,7 @@ const NET = {
     demo = false; this.fresh(); this.tell(); this.ui.begin(['day', 'dawn', 'dusk'].includes(go.sky) ? go.sky : 'day'); this.ui.startView(); this.advert(); this.push(true); this.hear();
     if (this.room.peers().some(p => p.presence.b?.g === go.g && p.presence.b.e > 40 && !p.sameTab)) this.G.want = 1; // the battle is already under way: ask for the current state
   },
-  fresh() { const G = this.G, go = G.go; newBattle({ map: MAPS[go.map] ? go.map : 'flats', seed: num(go.seed, 1, 999), diff: num(go.d, 0, 2), players: G.P.map(p => ({ f: p.f, c: p.c >= 0 && COMMANDERS[p.c].f === p.f ? p.c : -1, team: p.team, ai: p.id ? 0 : 1, at: p.at, cash: 6000 })) }); S.vars.mp = 1; },
+  fresh() { const G = this.G, go = G.go; newBattle({ map: MAPS[go.map] ? go.map : 'flats', vary: 1, seed: num(go.seed, 1, 99999), diff: num(go.d, 0, 2), players: G.P.map(p => ({ f: p.f, c: p.c >= 0 && COMMANDERS[p.c].f === p.f ? p.c : -1, team: p.team, ai: p.id ? 0 : 1, at: p.at, cash: 6000 })) }); S.vars.mp = 1; },
   human(p) { return !!this.G.P[p]?.id && !(p in this.G.drop); },
   boss() { const G = this.G; for (let p = 0; p < G.P.length; p++) if (this.human(p) && !(p === ME ? G.want : G.rq?.[p]) && (p === ME || performance.now() - G.last[p] < 9000)) return p; return ME; },
   nameOf(p) { return this.G?.P[p]?.n || FACTIONS[S.P[p].f].name; },
@@ -139,7 +139,7 @@ function exec(p, c) { // one player's order. Never trust it: check ownership, na
   else if (t === 's') { const b = mine(a); if (b && b.k in BUILDS && b.k !== 'hq' && !BUILDS[b.k].civ) sell(b); } else if (t === 'u') { const b = mine(a); if (b?.cg?.length && !(UNITS[b.k]?.c === 'air' && blocked(b.x, b.y))) unload(b); }
   else if (t === 'o' && ['m', 'am', 'a', 'h', 's', 'g', 'c'].includes(a) && Array.isArray(c[5])) { const L = [...new Set(c[5].slice(0, 90))].map(mine).filter(u => u && u.k in UNITS), id = +c[4] || 0, g = get(id); if (a === 'a' && (!g || !foe(p, g.p)) || (a === 'g' || a === 'c') && !g) return; order(L, a, at(c[2]), at(c[3]), id); }
 }
-function battleHash() { let h = 2166136261; const f = v => { h = Math.imul(h ^ (v | 0), 16777619); }; f(S.rs); for (const P of S.P) f(P.cash * 100); for (const u of S.U) { f(u.id); f(u.x * 1000); f(u.y * 1000); f(u.hp * 10); } for (const b of S.B) { f(b.id); f(b.p); f(b.hp * 10); } return h >>> 0 || 1; }
+function battleHash() { let h = 2166136261; const f = v => { h = Math.imul(h ^ (v | 0), 16777619); }; f(S.rs); for (const P of S.P) f(P.cash * 100); for (const u of S.U) { f(u.id); f(u.x * 1000); f(u.y * 1000); f(u.hp * 10); } for (const b of S.B) { f(b.id); f(b.p); f(b.hp * 10); } f(S.sunk.length); return h >>> 0 || 1; }
 async function squeeze(s) { if (!window.CompressionStream) return 'r' + btoa(unescape(encodeURIComponent(s))); const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let o = ''; for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode(...b.subarray(i, i + 8192)); return 'z' + btoa(o); }
 async function unsqueeze(s) { const b = atob(s.slice(1)); if (s[0] === 'r') return decodeURIComponent(escape(b)); return new Response(new Blob([Uint8Array.from(b, c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
 const openList = () => { const g = NET.games(); return g.length ? g.map(q => `<button data-go="mpjoin:${q.code}">Join ${H5(q.name)}<small>${q.n} waiting, code ${q.code}</small></button>`).join('') : `<p class="d">${NET.base ? 'No open games right now. Friends who open this page and create one show up here.' : 'Connecting…'}</p>`; };

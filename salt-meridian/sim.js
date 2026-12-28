@@ -1,5 +1,5 @@
 // Salt Meridian: battle simulation. No drawing here. The whole battle lives in S, which is plain JSON, so a save is S itself.
-let S = null, terr = null, occ = null, flowVer = 0, flows = new Map(), vis = null, seen = null, EV = [], demo = false;
+let S = null, terr = null, occ = null, weak = null, flowVer = 0, flows = new Map(), vis = null, seen = null, EV = [], demo = false;
 const rnd = () => { S.rs = (S.rs * 1664525 + 1013904223) >>> 0; return S.rs / 4294967296; };
 const idx = (x, y) => (y | 0) * N + (x | 0);
 const inb = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -47,7 +47,7 @@ let byId = new Map();
 const get = id => byId.get(id);
 
 function genMap(id, seed) {
-  const m = MAPS[id]; N = m.size || 72; const T = new Uint8Array(N * N);
+  const lo = S?.lo, m = lo && !lo.extra ? { ...MAPS[id], ...lo } : MAPS[id]; N = m.size || 72; const T = new Uint8Array(N * N);
   const h = (x, y) => { const v = sin(x * 12.99 + y * 78.23 + seed) * 43758.5; return v - Math.floor(v); };
   const wob = a => 1 + .16 * sin(a * 3 + seed) + .1 * sin(a * 5 + seed * 2);
   const put = (list, v) => { for (const [x0, y0, rx, ry] of list) for (const f of [0, 1]) {
@@ -56,14 +56,16 @@ function genMap(id, seed) {
       const dx = (x - X) / rx, dy = (y - Y) / ry, a = atan2(f ? -dy : dy, f ? -dx : dx);
       if (hyp(dx, dy) < wob(a)) T[idx(x, y)] = v;
     } } };
-  put(m.pools, 2); put(m.rocks, 1);
+  put(m.pools, 2); put(m.rocks, 1); if (lo?.extra) { const Z = T.slice(); put(lo.pools, 2); put(lo.rocks, 1); for (let i = 0; i < T.length; i++) if (Z[i]) T[i] = Z[i]; }
   for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) if (j < 1 || h(i >> 1, j) > .5) T[idx(i, j)] = T[idx(i, N - 1 - j)] = T[idx(j, i)] = T[idx(N - 1 - j, i)] = 1;
   const clear = (x0, y0, r) => { for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) if (hyp(x - x0, y - y0) < r) T[idx(x, y)] = 0; };
   const F = m.fields.flatMap(([x, y]) => [[x, y], [N - 1 - x, N - 1 - y]]);
   for (const [x, y] of F) clear(x, y, 3.6);
   clear(...m.start, 9); clear(N - 1 - m.start[0], N - 1 - m.start[1], 9);
   clear(12, 12, 6); clear(N - 13, N - 13, 6); const V = (m.civ || []).flatMap(([k, x, y]) => { const s = BUILDS[k].s; return [[k, x, y], [k, N - s - x, N - s - y]]; }); for (const [k, x, y] of V) clear(x + BUILDS[k].s / 2 - .5, y + BUILDS[k].s / 2 - .5, 2.8);
-  return { T, F, V };
+  const W = new Uint8Array(N * N); if (lo?.weak) for (const [a, b, r] of lo.weak) for (const f of [0, 1]) { const X = f ? N - 1 - a : a, Y = f ? N - 1 - b : b; for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) if (!T[idx(x, y)] && hyp(x - X, y - Y) < r * wob(atan2(f ? Y - y : y - Y, f ? X - x : x - X))) W[idx(x, y)] = 1; }
+  if (S?.sunk) for (const c of S.sunk) if (W[c]) T[c] = 2;
+  return { T, F, V, W };
 }
 function reocc() {
   occ = terr.slice();
@@ -107,8 +109,9 @@ function freeNear(x, y, used, H) {
 
 function newBattle(o) { Object.assign(FIGHT, { next: 0, at: -1, dead: [] }); // {map, seed, players:[{f,ai,team}], diff, mission}
   EV = []; genMap(o.map, 1);
-  S = { v: 3, t: 0, rs: o.seed || 7, seed: (o.seed || 7) % 1000, map: o.map, diff: o.diff ?? 1, mission: o.mission || '', nid: 1, P: [], U: [], B: [], R: [], J: [], E: [], vars: {}, over: 0, kills: 0, lost: 0, exp: '' };
+  S = { v: 3, t: 0, rs: o.seed || 7, seed: (o.seed || 7) % 1000, map: o.map, diff: o.diff ?? 1, mission: o.mission || '', nid: 1, P: [], U: [], B: [], R: [], J: [], E: [], vars: {}, sunk: [], wk: {}, lo: null, over: 0, kills: 0, lost: 0, exp: '' };
   [...o.players, { f: 0, team: 9, nt: 1, cash: 0 }].forEach((p, i) => S.P.push({ f: p.f, c: p.c ?? -1, nt: p.nt || 0, ai: p.ai || 0, team: p.team ?? i, cash: (p.cash ?? 5000) + (COMMANDERS[p.c]?.cash || 0), pg: 0, pu: 0, xp: 0, stars: 0, spent: 0, pw: {}, up: {}, sb: 0, A: { next: 0, size: 0, atk: 0, alarm: null } }));
+  if (o.vary) S.lo = makeLayout(o.map, o.seed || 7);
   derive();
   const g = genMap(S.map, S.seed);
   { const m = MAPS[S.map].start, H = [m, [N - 1 - m[0], N - 1 - m[1]]]; for (const [x, y] of g.F) S.R.push({ id: S.nid++, x: x + .5, y: y + .5, amt: H.some(h => hyp(h[0] - x, h[1] - y) < 17) ? 11000 : 17000 }); }
@@ -125,7 +128,7 @@ function startBase(p, x, y) {
   addU(p, 'scout', x + t * 4, y + s * 2);
 }
 function derive() { // rebuild everything that is not stored in the save
-  terr = genMap(S.map, S.seed).T; byId = new Map();
+  S.sunk ||= []; S.wk ||= {}; { const g = genMap(S.map, S.seed); terr = g.T; weak = S.lo ? g.W : null; } byId = new Map();
   for (const e of [...S.U, ...S.B]) byId.set(e.id, e);
   for (const u of S.U) { u.px = u.x; u.py = u.y; }
   reocc(); vis = new Uint8Array(N * N); seen = new Uint8Array(N * N);
@@ -320,6 +323,7 @@ function steer(u, d, gx, gy, fc) { // returns true on arrival
 function nudge(u, dx, dy, air, H = UNITS[u.k].hov) {
   const x = Math.max(1, Math.min(N - 1.01, u.x + dx)), y = Math.max(1, Math.min(N - 1.01, u.y + dy));
   if (air || !blocked(x, y, H)) { u.x = x; u.y = y; } else if (!blocked(x, u.y, H)) u.x = x; else if (!blocked(u.x, y, H)) u.y = y;
+  if (weak && !air && !H) { const c = idx(u.x, u.y); if (weak[c] && c !== u.wc) { const d = UNITS[u.k]; press(c, d.c === 'inf' ? .3 : WEIGH[d.role] || 2, u.x, u.y); } u.wc = c; }
 }
 function chase(u, d, t) {
   const g = edge(u, t);
@@ -361,9 +365,9 @@ const FIGHT = { next: 0, at: -1, len: 0, x: 0, y: 0, r: 0, why: 0, dead: [] };
 function fightClock(from) {
   const F = FIGHT, go = (why, x, y, r, len, rest) => { Object.assign(F, { why, x, y, r, len, at: S.t, next: S.t + rest, dead: [] }); };
   for (let i = from; i < EV.length; i++) { const e = EV[i];
-    if (e.e === 'pow' && e.k === 'super') { if (S.t >= F.next || F.why === 2) { go(0, e.x, e.y, 9, 36, 3600); F.at += 58; } }
-    else if (e.e === 'die' && e.k === 'hq' && !e.sold && (F.at < 0 || S.t - F.at > 1800)) go(1, e.x, e.y, 10, 32, 3600);
-    else if (e.e === 'die' && !e.b) { F.dead = F.dead.filter(d => S.t - d[2] < 70); F.dead.push([e.x, e.y, S.t]); if (S.t < F.next) continue; const n = F.dead.filter(d => (d[0] - e.x) ** 2 + (d[1] - e.y) ** 2 < 30); if (n.length >= 7) go(2, n.reduce((a, d) => a + d[0], 0) / n.length, n.reduce((a, d) => a + d[1], 0) / n.length, 5.5, 28, 2400); } }
+    if (e.e === 'pow' && e.k === 'super') { if (S.t >= F.next || F.why === 2) { go(0, e.x, e.y, 10, 48, 3600); F.at += 58; } }
+    else if (e.e === 'die' && e.k === 'hq' && !e.sold && (F.at < 0 || S.t - F.at > 1800)) go(1, e.x, e.y, 11, 46, 3600);
+    else if (e.e === 'die' && !e.b) { F.dead = F.dead.filter(d => S.t - d[2] < 70); F.dead.push([e.x, e.y, S.t]); if (S.t < F.next) continue; const n = F.dead.filter(d => (d[0] - e.x) ** 2 + (d[1] - e.y) ** 2 < 30); if (n.length >= 7) go(2, n.reduce((a, d) => a + d[0], 0) / n.length, n.reduce((a, d) => a + d[1], 0) / n.length, 6, 38, 2400); } }
 }
 function tick() { const from = EV.length; tick0(); fightClock(from); }
 function tick0() {
@@ -452,7 +456,7 @@ function effect(e, q) { // commander powers, tick by tick
   if (land && q === (e.k === 'ambush' ? 10 : 50)) { for (const k of land) { const u = addU(p, k, x + rnd() * 2 - 1, y + rnd() * 2 - 1); u.xp = def(u).cost + 1; u.rk = 1; } EV.push({ e: 'built', p, k: 'drop', x, y }); }
   if (e.k !== 'super') return;
   if (e.f === 0 && q >= 60 && q <= 180 && q % 3 === 0) { const s = (q - 120) / 60 * 6; big(x + cos(e.a) * s, y + sin(e.a) * s, 2.4, 130, 'beam'); EV.push({ e: 'sun', x: x + cos(e.a) * s, y: y + sin(e.a) * s }); }
-  if (e.f === 1 && (q === 60 || q === 85 || q === 110)) { around(x, y, 6.5, p, 0, (u, b) => hurt(u, b ? 620 : 210, b ? 'gun' : 'art')); EV.push({ e: 'quake', x, y }); }
+  if (e.f === 1 && (q === 60 || q === 85 || q === 110)) { around(x, y, 6.5, p, 0, (u, b) => hurt(u, b ? 620 : 210, b ? 'gun' : 'art')); EV.push({ e: 'quake', x, y }); pound(x, y, 6, GIVE); }
   if (e.f === 2 && q >= 60 && q <= 400 && q % 10 === 0) around(x, y, 6.5, p, 0, (u, b) => { hurt(u, b ? 32 : 17, 'art'); u.sl = S.t + 20; });
 }
 function sight() {

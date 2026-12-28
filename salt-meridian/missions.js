@@ -182,8 +182,8 @@ function chatter(M) { // radio lines, scripted events and attack waves
   if (secs() >= V.wave && secs() < W.until) { const n = ++V.n, from = W.from[n % W.from.length], M0 = W.mix(n), k = [.75, 1.1, 1.6][S.diff], L = squad(1, Array.from({ length: Math.min(26, Math.ceil(M0.length * k)) }, (_, i) => M0[(M0.length - 1 - i % M0.length)]), ...from);
     let to = W.to; if (!to) { const t = (V.esc || []).map(get).find(Boolean) || S.B.find(b => b.p === 0) || S.U.find(u => u.p === 0); to = t ? [cx(t), cy(t)] : [N / 2, N / 2]; } order(L, 'am', ...to); V.wave = secs() + W.every; EV.push({ e: 'wave', p: 1 }); }
 }
-function startMission(m, diff) {
+function startMission(m, diff, seed) {
   newBattle({ map: m.map, seed: 40 + MISSIONS.indexOf(m) * 13, diff, mission: m.id, players: [{ f: m.f, base: m.nobase ? 0 : 1 }, ...m.e.map((f, i) => ({ f, c: i ? -1 : m.ec ?? -1, ai: m.ai, team: 1, base: m.bare ? 0 : 1 }))] });
   if (m.ban) S.vars.ban = m.ban;
-  m.setup(); power(); sight();
+  m.setup(); stirMission(seed || 1 + (Math.random() * 99999 | 0)); power(); sight();
 }

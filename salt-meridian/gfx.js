@@ -1,5 +1,5 @@
 // Salt Meridian: materials, procedural textures and mesh building. Everything is generated here; no image files.
-const uni = { fogT: { value: null }, fogC: { value: new THREE.Color(0x100b11) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, tg: { value: new THREE.Vector4(0, 0, 0, 0) },
+const uni = { fogT: { value: null }, wearT: { value: null }, fogC: { value: new THREE.Color(0x100b11) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, tg: { value: new THREE.Vector4(0, 0, 0, 0) },
   c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, k0: { value: new THREE.Color() }, k1: { value: new THREE.Color() }, k2: { value: new THREE.Color() }, k3: { value: new THREE.Color() }, wetC: { value: new THREE.Color() }, crack: { value: 1 }, sunD: { value: new THREE.Vector3(0, 1, 0) }, sunC: { value: new THREE.Color() } };
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 
@@ -71,15 +71,17 @@ diffuseColor.rgb=cl*mix(.3,1.,vAo);`)
 };
 const BUMP = '';
 const LAND = function land(s) {
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 lay;varying vec2 vL;varying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lay;vN0=normal;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying vec3 vN0;uniform sampler2D gndT,splT,grdT,grrT;uniform vec3 c0,c1,c2,k0,k1,k2,k3,wetC;uniform float crack;').replace('void main() {', BUMP + '\nvoid main() {')
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 lay;varying vec2 vL;varying vec3 vN0;uniform sampler2D wearT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lay;vN0=normal;vec4 w0=texture2D(wearT,position.xz/mapN);transformed.y-=(w0.r*.13+w0.g*w0.a*.16)*(1.-smoothstep(.3,.6,position.y));');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying vec3 vN0;uniform sampler2D gndT,splT,grdT,grrT,wearT;uniform vec3 c0,c1,c2,k0,k1,k2,k3,wetC;uniform float crack;').replace('void main() {', BUMP + '\nvoid main() {')
     .replace('#include <color_fragment>', `
 vec2 gu=vW.xz/9.;vec4 g1=texture2D(gndT,gu),g2=texture2D(gndT,vW.zx/23.+.37),mc=texture2D(gndT,vW.xz/61.+.2),fn=texture2D(gndT,vW.xz/3.1);vec4 sp=texture2D(splT,vF);
 vec3 wn=normalize(vN0);float slope=1.-smoothstep(.62,.86,wn.y),high=smoothstep(.5,1.1,vW.y);
-float cr=crack*smoothstep(.5,.6,mc.a+(g2.a-.5)*.35)*(1.-sp.r)*(1.-high);
+vec4 we=texture2D(wearT,vF+(fn.xy-.5)*.004);vec2 wd=vec2(texture2D(wearT,vF+vec2(.004,0.)).r-texture2D(wearT,vF-vec2(.004,0.)).r,texture2D(wearT,vF+vec2(0.,.004)).r-texture2D(wearT,vF-vec2(0.,.004)).r);float thin=smoothstep(.15,.5,we.g)*(1.-high);
+float cr=max(crack*smoothstep(.5,.6,mc.a+(g2.a-.5)*.35)*(1.-sp.r)*(1.-high)*(1.-we.r*.8),thin);
 float hg=mix(g1.g*.65+fn.g*.35,g1.r,cr);
 vec3 soil=mix(c0,c1,smoothstep(.36,.62,mc.a*.6+g2.g*.4));soil*=soil*.55+.45;soil*=.12+hg*1.12;soil*=mix(vec3(1.06,1.03,.98),vec3(.68,.64,.66),smoothstep(.42,.66,g2.a*.7+mc.g*.3));
 soil=mix(soil,c1*c1*(.16+.72*fn.g),clamp(sp.r*1.25,0.,.92));soil=mix(soil,wetC*wetC*(.22+.7*g1.g),sp.g*.85);
+soil*=1.+thin*.75;float fis=smoothstep(.46,.2,g1.r)*thin;soil=mix(soil,vec3(.012,.014,.012),fis*(.35+.65*we.a));soil+=vec3(.5,.06,.015)*fis*smoothstep(.35,1.,we.a)*(.6+.4*sin(time*3.+vW.x));soil=mix(soil,c1*c1*(.1+.42*fn.g),we.r*.85);
 vec3 wt=pow(abs(wn),vec3(4.));wt/=wt.x+wt.y+wt.z;vec3 q=vW/5.;q.y*=.8;vec3 qx=dFdx(q),qy=dFdy(q);bool rocky=slope>.02||high>.01;float rk=.5,rf=.5;
 #define RT(t,c,m) textureGrad(t,q.c*m,qx.c*m,qy.c*m)
 if(rocky){rk=RT(gndT,zy,1.).b*wt.x+RT(gndT,xz,1.).b*wt.y+RT(gndT,xy,1.).b*wt.z;rf=RT(gndT,zy,3.1).b*wt.x+RT(gndT,xz,3.1).b*wt.y+RT(gndT,xy,3.1).b*wt.z;}
@@ -87,7 +89,7 @@ float bd=fract(vW.y*.62+(g2.a-.5)*1.2+(rk-.5)*.35)*4.;vec3 st=mix(k0,k1,smoothst
 st*=st*.5+.5;vec3 rock=st*(.1+1.15*rk)*(.45+.95*rf);vec3 plat=mix(c2,st,.3)*(.18+.9*g1.g)*(.6+.75*rf);
 float rm=smoothstep(.3,.62,slope+(rk-.5)*.5);vec3 cl=mix(mix(soil,plat,high),rock,rm);
 float wet=vL.x;cl=mix(cl,cl*wetC*.9,wet*.75);cl*=mix(.42,1.,vL.y);cl*=1.-sp.b*.45;diffuseColor.rgb=cl;
-vec4 n1=texture2D(grdT,gu)-.5,n3=texture2D(grdT,vW.xz/3.1)-.5;vec2 gs=mix(n1.zw*1.5+n3.zw*1.1,n1.xy*2.6+n3.zw*.5,cr)*(1.-sp.r*.35);
+vec4 n1=texture2D(grdT,gu)-.5,n3=texture2D(grdT,vW.xz/3.1)-.5;vec2 gs=mix(n1.zw*1.5+n3.zw*1.1,n1.xy*2.6+n3.zw*.5,cr)*(1.-sp.r*.35)+wd*2.6*(1.-high);
 vec3 gr=vec3(0.);if(rocky){vec2 rx=(RT(grrT,zy,1.).xy-.5)+(RT(grrT,zy,3.1).xy-.5)*.7,ry=(RT(grrT,xz,1.).xy-.5)+(RT(grrT,xz,3.1).xy-.5)*.7,rz=(RT(grrT,xy,1.).xy-.5)+(RT(grrT,xy,3.1).xy-.5)*.7;
 gr=vec3(0.,rx.y,rx.x)*wt.x+vec3(ry.x,0.,ry.y)*wt.y+vec3(rz.x,rz.y,0.)*wt.z;}
 float rw=max(rm,high*.35);vec3 pn=normalize(wn-vec3(gs.x,0.,gs.y)*(1.-rw)*1.5-gr*rw*3.2);`)
@@ -99,14 +101,16 @@ const STONE = function stone(s) { // boulders share the cliff texture
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN0;uniform sampler2D gndT;uniform vec3 k0,k1,k2;').replace('#include <color_fragment>', `#include <color_fragment>
 vec3 w=pow(abs(normalize(vN0)),vec3(4.));w/=w.x+w.y+w.z;vec3 q=vW/2.3;float a=texture2D(gndT,q.zy).b*w.x+texture2D(gndT,q.xz).b*w.y+texture2D(gndT,q.xy).b*w.z;float b=texture2D(gndT,q.xz*2.7+q.y).b;diffuseColor.rgb*=mix(k0,k2,a)*(.15+1.15*a)*(.5+.9*b)*1.5;diffuseColor.rgb*=.45+.55*smoothstep(-.6,.5,vN0.y);`);
 };
+// scrub leans in the wind and lies down where things have driven over it
+const SCRUB = function scrub(s) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D wearT;uniform float time;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 ip=instanceMatrix[3].xz;float tr=texture2D(wearT,ip/mapN).r;transformed.x+=sin(time*1.7+ip.x*.6+ip.y*.4)*.07*position.y*position.y*3.+tr*position.y*.8;transformed.y*=1.-min(.88,tr*1.25);'); };
 const SEA = function sea(s) {
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gndT,wetT,grrT;').replace('void main() {', BUMP + '\nvoid main() {')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D gndT,wetT,grrT,wearT;').replace('void main() {', BUMP + '\nvoid main() {')
     .replace('#include <color_fragment>', `
 float dep=texture2D(wetT,vF).r;vec2 wv=vW.xz;float w1=texture2D(gndT,wv/7.+vec2(time*.012,time*.007)).a,w2=texture2D(gndT,wv/4.3-vec2(time*.016,-time*.01)).a,w3=texture2D(gndT,wv/1.9+vec2(-time*.03,time*.02)).g;
 float wh=w1*.6+w2*.4+w3*.12;vec3 deep=diffuseColor.rgb*.16,shal=diffuseColor.rgb*.85;float dd=smoothstep(.42,.95,dep);diffuseColor.rgb=mix(shal,deep,dd);
-float lap=.5+.5*sin(time*.8+w1*9.);float foam=smoothstep(.6,.44,dep+(w3-.5)*.16-lap*.03)*smoothstep(.5,.68,w3+w2*.2);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.93,.92),foam*.85);
+float lap=.5+.5*sin(time*.8+w1*9.);float wk=texture2D(wearT,vF).b;vec2 wg=vec2(texture2D(wearT,vF+vec2(.004,0.)).b-texture2D(wearT,vF-vec2(.004,0.)).b,texture2D(wearT,vF+vec2(0.,.004)).b-texture2D(wearT,vF-vec2(0.,.004)).b);float foam=wk*.55*smoothstep(.52,.74,w3+wk*.12)+smoothstep(.6,.44,dep+(w3-.5)*.16-lap*.03)*smoothstep(.5,.68,w3+w2*.2);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.93,.92),foam*.85);
 diffuseColor.a=clamp(mix(.42,.95,dd)+foam*.5,0.,1.)*smoothstep(.3,.42,dep);`)
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 s1=texture2D(grrT,wv/5.+vec2(time*.02,time*.011)).ba-.5,s2=texture2D(grrT,wv.yx/2.7-vec2(time*.021,-time*.017)).ba-.5;vec2 ws=(s1+s2*.8)*.34;normal=normalize((viewMatrix*vec4(normalize(vec3(-ws.x,1.,-ws.y)),0.)).xyz);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 s1=texture2D(grrT,wv/5.+vec2(time*.02,time*.011)).ba-.5,s2=texture2D(grrT,wv.yx/2.7-vec2(time*.021,-time*.017)).ba-.5;vec2 ws=(s1+s2*.8)*(.34+wk*.9)+wg*1.8;normal=normalize((viewMatrix*vec4(normalize(vec3(-ws.x,1.,-ws.y)),0.)).xyz);')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.14,.8,foam);');
 };
 const SOFT = function soft(s) { // billboards with their own opacity

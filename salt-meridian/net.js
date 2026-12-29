@@ -16,7 +16,7 @@ const NET = {
   async enter(code, host) {
     if (this.busy) return; this.busy = true; this.err = ''; { const m = document.getElementById('mperr'); if (m) { m.textContent = 'Connecting…'; m.scrollIntoView?.({ block: 'nearest' }); } }
     try {
-      const r = await this.base.join('salt9-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
+      const r = await this.base.join('salt10-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
       if (host) this.H = { map: this.H?.map || 'flats', ai: this.H?.ai || 0, d: this.H?.d ?? 1, t: Date.now(), kick: [] };
       this.unsub = [r.onPeers(() => this.peers(), () => this.lost())]; this.tell(); this.advert();
       try { localStorage.setItem('saltm:mp', JSON.stringify({ code, t: Date.now() })); } catch (e) {}
@@ -52,8 +52,8 @@ const NET = {
     this.H.go = { g: Math.random().toString(36).slice(2, 9), seed: 1 + (Math.random() * 90000 | 0), map: s.map, d: s.d, sky: ['day', 'dawn', 'dusk'][Math.random() * 3 | 0], P }; this.tell(); this.start(this.H.go);
   },
   start(go) {
-    const P = go.P.slice(0, 4).map(p => ({ id: String(p.id || '').slice(0, 12), n: clean(p.n), f: num(p.f, 0, 2), c: num(p.c, -1, 8), team: num(p.team, 1, 9), at: num(p.at, 0, 3) })); this.on = true; ME = P.findIndex(p => p.id === this.cid);
-    this.G = { go, P, turn: 0, tick: 0, acc: 0, ep: 0, q: [], mine: {}, sealed: LAG - 1, seen: P.map(() => LAG - 1), inp: P.map(() => ({})), ex: P.map(() => 0), hash: {}, drop: {}, last: P.map(() => performance.now()), stall: 0, send: 0, sync: null, rx: null, said: 0 };
+    const P = go.P.slice(0, 4).map(p => ({ id: String(p.id || '').slice(0, 12), n: clean(p.n), f: num(p.f, 0, 2), c: num(p.c, -1, 8), team: num(p.team, 1, 9), at: num(p.at, 0, 3), bs: bossList(p.bs) })); this.on = true; ME = P.findIndex(p => p.id === this.cid);
+    this.G = { go, P, turn: 0, tick: 0, acc: 0, ep: 0, q: [], mine: {}, sealed: LAG - 1, seen: P.map(() => LAG - 1), inp: P.map(() => ({})), ex: P.map(() => 0), hash: {}, drop: {}, last: P.map(() => performance.now()), stall: 0, lag: LAG, calm: 0, lgs: {}, send: 0, sync: null, rx: null, said: 0 };
     demo = false; this.fresh(); this.tell(); this.ui.begin(['day', 'dawn', 'dusk'].includes(go.sky) ? go.sky : 'day'); this.ui.startView(); this.advert(); this.push(true); this.hear();
     if (this.room.peers().some(p => p.presence.b?.g === go.g && p.presence.b.e > 40 && !p.sameTab)) this.G.want = 1; // the battle is already under way: ask for the current state
   },
@@ -69,12 +69,12 @@ const NET = {
   push(now) {
     const G = this.G, t = performance.now(); if (!G || !this.room || !now && t - G.send < 60) return; G.send = t; const low = Math.min(...G.P.map((_, p) => this.human(p) ? G.ex[p] : Infinity), G.turn);
     for (const k in G.mine) if (+k < low) delete G.mine[k];
-    const hk = Math.floor(G.turn / 20) * 20, b = { g: G.go.g, p: ME, ep: G.ep, e: G.turn, n: G.sealed, w: G.mine, h: [hk, G.hash[hk] || 0], d: G.drop, k: ++G.said };
+    const hk = Math.floor(G.turn / 20) * 20, b = { g: G.go.g, p: ME, ep: G.ep, e: G.turn, n: G.sealed, w: G.mine, h: [hk, G.hash[hk] || 0], d: G.drop, k: ++G.said, lg: G.lag };
     if (G.want) b.rq = 1; if (G.rx) b.xa = [G.rx.id, G.rx.got]; if (G.say && t - G.say.t < 6000) b.s = G.say.m; if (G.sync) b.x = G.sync.part;
     this.room.presence({ b }).catch(() => { delete b.x; }); },
   hear() {
     const G = this.G; if (!G || !this.room) return;
-    for (const q of this.room.peers()) { const b = q.presence.b, l = q.presence.l; if (!b || q.sameTab || b.g !== G.go.g || !Number.isInteger(b.p) || b.p === ME || !G.P[b.p] || G.P[b.p].id !== String(l?.id || '')) continue; const p = b.p; (G.rq ||= {})[p] = b.rq; if (G.lk?.[p] !== b.k) { (G.lk ||= {})[p] = b.k; G.last[p] = performance.now(); }
+    for (const q of this.room.peers()) { const b = q.presence.b, l = q.presence.l; if (!b || q.sameTab || b.g !== G.go.g || !Number.isInteger(b.p) || b.p === ME || !G.P[b.p] || G.P[b.p].id !== String(l?.id || '')) continue; const p = b.p; (G.rq ||= {})[p] = b.rq; G.lgs[p] = num(b.lg, LAG, 6); if (G.lk?.[p] !== b.k) { (G.lk ||= {})[p] = b.k; G.last[p] = performance.now(); }
       if (b.s && G.heard?.[p] !== b.s) { (G.heard ||= {})[p] = b.s; const m = SAY[num(b.s[0], 0, SAY.length - 1)]; this.ui.toast(this.nameOf(p) + ': ' + m); this.ui.play('radio'); } else if (!b.s && G.heard) G.heard[p] = null;
       if (b.d && p === this.boss()) for (const k in b.d) if (!(k in G.drop) && +k !== ME && G.P[k]) this.dropAt(+k, b.d[k]);
       if (b.d && String(ME) in b.d && b.ep === G.ep && !G.want && p === this.boss()) { G.want = 1; G.rx = null; } // they carried on without me
@@ -86,13 +86,13 @@ const NET = {
   step(dt) {
     const G = this.G; if (!G) return; if (G.sync || G.want) { this.trade(dt); this.push(); this.wait(G.want && !G.rx ? 'Catching up with the battle' : 'Bringing everyone back in step'); return; }
     let lead = 99, who = -1; for (let p = 0; p < G.P.length; p++) if (this.human(p) && G.seen[p] - G.turn < lead) { lead = G.seen[p] - G.turn; who = p; }
-    if (lead > 0 || G.tick) { G.acc += dt * TPS * (lead > 3 ? 1.12 : 1); G.stall = 0; } else G.stall += dt;
+    if (lead > 0 || G.tick) { G.acc += dt * TPS * (lead > 3 ? 1.12 : 1); if (G.stall > .12 && G.lag < 6) { G.lag++; G.calm = 0; } G.stall = 0; if ((G.calm += dt) > 25 && G.lag > LAG) { G.lag--; G.calm = 0; } } else G.stall += dt; // a wobbly line: everyone gives orders a little further ahead until it settles
     let n = 0; while (G.acc >= 1 && n++ < 6 && !S.over) {
       if (!G.tick) { const T = G.turn + 1; let ok = true; for (let p = 0; p < G.P.length; p++) if (this.human(p) && G.seen[p] < T) ok = false; if (!ok) { G.acc = Math.min(G.acc, 1); break; }
         EX = true; for (let p = 0; p < G.P.length; p++) { if (G.drop[p] !== undefined && T >= G.drop[p] && !S.P[p].ai && !S.P[p].out) S.P[p].ai = 1; for (const c of (G.drop[p] !== undefined && T >= G.drop[p] ? [] : G.inp[p][T] || [])) try { exec(p, c); } catch (e) {} delete G.inp[p][T]; } EX = false; }
-      tick(); G.acc--; if (++G.tick === TURN) { G.tick = 0; G.turn++; if (G.turn % 20 === 0) { G.hash[G.turn] = battleHash(); delete G.hash[G.turn - 400]; } while (G.sealed < G.turn + LAG) this.seal(); }
+      tick(); G.acc--; if (++G.tick === TURN) { G.tick = 0; G.turn++; if (G.turn % 20 === 0) { G.hash[G.turn] = battleHash(); delete G.hash[G.turn - 400]; } const lg = Math.max(G.lag, ...G.P.map((_, p) => p !== ME && this.human(p) ? G.lgs[p] || 0 : 0)); while (G.sealed < G.turn + lg) this.seal(); }
     }
-    if (G.acc > 2) G.acc = 2; this.push(); this.wait(G.stall > .7 && who >= 0 ? 'Waiting for ' + this.nameOf(who) : '', G.stall > 15 && who !== ME ? who : -1);
+    if (G.acc > 5) G.acc = 5; this.push(); this.wait(G.stall > .7 && who >= 0 ? 'Waiting for ' + this.nameOf(who) : '', G.stall > 15 && who !== ME ? who : -1);
   },
   wait(t, p = -1) { const w = document.getElementById('wait'); w.hidden = !t; if (!t) return; const b = w.querySelector('b'), s = this.G.stall; b.textContent = t + (s > 5 ? ' (' + (s | 0) + 's)' : ''); const k = document.getElementById('waitb'); k.hidden = p < 0 || this.boss() !== ME; k.textContent = 'Let the computer play for them'; k.onclick = () => { this.dropAt(p, this.G.seen[p] + 1); this.push(true); }; },
   // ---------- putting everyone back in step: the lead phone sends the whole battle, everyone loads the same copy ----------

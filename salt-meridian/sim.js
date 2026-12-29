@@ -77,21 +77,21 @@ function reocc() {
 const blocked = (x, y, h) => { if (!inb(x, y)) return true; const o = occ[idx(x, y)]; return o > 0 && !(h && o === 2); };
 
 // one distance field per destination, shared by every unit heading there
+let FQ = new Int32Array(1 << 16), FB = new Uint8Array(0); // reused between searches, so nothing is thrown away
 function flow(c, H) {
   const key = H ? c + N * N : c; let f = flows.get(key); if (f) return f;
   if (flows.size > 90) flows.delete(flows.keys().next().value);
-  f = new Uint16Array(N * N).fill(65535);
-  const q = [], X = c % N, Y = c / N | 0;
-  for (let r = 0; r < 12 && !q.length; r++) for (let y = Y - r; y <= Y + r; y++) for (let x = X - r; x <= X + r; x++)
-    if (Math.max(Math.abs(x - X), Math.abs(y - Y)) === r && !blocked(x, y, H)) { f[idx(x, y)] = 0; q.push(idx(x, y)); }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h], x = i % N, y = i / N | 0, d = f[i];
-    for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
-      if (!dx && !dy || blocked(x + dx, y + dy, H)) continue;
-      if (dx && dy && (blocked(x + dx, y, H) || blocked(x, y + dy, H))) continue;
-      const j = i + dy * N + dx, n = d + (dx && dy ? 14 : 10);
-      if (n < f[j]) { f[j] = n; q.push(j); }
-    }
+  const W = N + 2; f = new Uint16Array(N * N).fill(65535); if (FB.length !== W * W) FB = new Uint8Array(W * W); FB.fill(1); // walled in by one cell, so the edges need no checking
+  for (let y = 0; y < N; y++) for (let x = 0, i = y * N, k = (y + 1) * W + 1; x < N; x++, i++, k++) { const o = occ[i]; FB[k] = o > 0 && !(H && o === 2) ? 1 : 0; }
+  const X = c % N, Y = c / N | 0; let n = 0;
+  for (let r = 0; r < 12 && !n; r++) for (let y = Y - r; y <= Y + r; y++) for (let x = X - r; x <= X + r; x++)
+    if (Math.max(Math.abs(x - X), Math.abs(y - Y)) === r && !blocked(x, y, H)) { f[idx(x, y)] = 0; FQ[n++] = idx(x, y); }
+  for (let h = 0; h < n; h++) {
+    if (n + 8 > FQ.length) { const q = new Int32Array(FQ.length * 2); q.set(FQ); FQ = q; }
+    const i = FQ[h], k = i + W + 1 + (i / N | 0) * 2, a = f[i] + 10, b = f[i] + 14, l = FB[k - 1], r = FB[k + 1], u = FB[k - W], d = FB[k + W];
+    if (!u && a < f[i - N]) { f[i - N] = a; FQ[n++] = i - N; } if (!l && a < f[i - 1]) { f[i - 1] = a; FQ[n++] = i - 1; } if (!r && a < f[i + 1]) { f[i + 1] = a; FQ[n++] = i + 1; } if (!d && a < f[i + N]) { f[i + N] = a; FQ[n++] = i + N; }
+    if (!u && !l && !FB[k - W - 1] && b < f[i - N - 1]) { f[i - N - 1] = b; FQ[n++] = i - N - 1; } if (!u && !r && !FB[k - W + 1] && b < f[i - N + 1]) { f[i - N + 1] = b; FQ[n++] = i - N + 1; }
+    if (!d && !l && !FB[k + W - 1] && b < f[i + N - 1]) { f[i + N - 1] = b; FQ[n++] = i + N - 1; } if (!d && !r && !FB[k + W + 1] && b < f[i + N + 1]) { f[i + N + 1] = b; FQ[n++] = i + N + 1; }
   }
   flows.set(key, f); return f;
 }

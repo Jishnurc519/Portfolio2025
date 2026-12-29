@@ -26,7 +26,7 @@ o=(o-.5)*1.1+.5;gl_FragColor=vec4(o,1.);}`);
   look(k) { const U = this.U; U.gl.value.set(...k.lo); U.gh.value.set(...k.hi); U.gs.value = k.sat; },
   size() {
     const v = R3.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, v.x | 0), h = Math.max(2, v.y | 0); if (this.w === w && this.h === h) return; this.w = w; this.h = h; this.rest = 0; for (const r of [this.s, this.a, this.b]) r?.dispose();
-    const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, generateMipmaps: false }; this.s = R3.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o); if (this.s.samples) this.s.samples = vq.shadow ? 4 : 2; this.s.texture.encoding = THREE.sRGBEncoding;
+    const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, generateMipmaps: false }; this.s = R3.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o); if (this.s.samples) this.s.samples = 4; this.s.texture.encoding = THREE.sRGBEncoding;
     const H = () => new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), { ...o, depthBuffer: false }); this.a = H(); this.b = H(); this.U.R.value.set(w, h);
   },
   render(sc, cam, t) {

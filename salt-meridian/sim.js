@@ -130,13 +130,18 @@ function startBase(p, x, y) {
   addU(p, 'scout', x + t * 4, y + s * 2);
 }
 function derive() { // rebuild everything that is not stored in the save
-  S.sunk ||= []; S.wk ||= {}; { const g = genMap(S.map, S.seed); terr = g.T; weak = S.lo ? g.W : null; } byId = new Map();
+  S.sunk ||= []; S.wk ||= {}; { const g = genMap(S.map, S.seed); terr = g.T; terr0 = terr.slice(); weak = S.lo ? g.W : null; } byId = new Map();
   for (const e of [...S.U, ...S.B]) byId.set(e.id, e);
   for (const u of S.U) { u.px = u.x; u.py = u.y; }
   reocc(); vis = new Uint8Array(N * N); seen = new Uint8Array(N * N);
   if (S.exp) { let i = 0, v = 0; for (const r of S.exp.split(',')) { const n = parseInt(r, 36); seen.fill(v, i, i + n); i += n; v ^= 1; } }
   power(); sight();
 }
+let terr0 = null;
+function rewind(str) { // back to an exact earlier moment of this same battle, fast: the ground is the same, only what has happened on it changes
+  const was = S; S = JSON.parse(str); EV.length = 0; terr = terr0.slice(); for (const c of S.sunk || []) terr[c] = 2; byId = new Map(); for (const e of S.U) byId.set(e.id, e); for (const e of S.B) byId.set(e.id, e); for (const u of S.U) { u.px = u.x; u.py = u.y; }
+  if (was) { const sn = new Set(); for (const b of was.B) if (b.sn) sn.add(b.id); for (const b of S.B) if (sn.has(b.id)) b.sn = 1; }
+  reocc(); power(); sight(); }
 function packSave() {
   let out = [], v = 0, n = 0;
   for (const c of seen) if (c === v) n++; else { out.push(n.toString(36)); v = c; n = 1; }

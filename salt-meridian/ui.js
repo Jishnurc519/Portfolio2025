@@ -350,7 +350,7 @@ function pace(dt) { if (dt > .7 || document.hidden) { seenF = 0; return; } seenF
   if (PACE.was) { const [s0, r0] = PACE.was; PACE.was = null; if (slow > s0 * .93 && s0 < .038) { vq.ratio = r0; PACE.off = 1; resize(); return; } try { localStorage.setItem('saltm:vq2', Math.min(2, vq.ratio * 1.15).toFixed(2)); } catch (e) {} }
   if (slow < .0215) return; const top = Math.min(devicePixelRatio || 1, vq.ratio); seenF = 1.6; if (top > 1.02) { PACE.was = [slow, vq.ratio]; vq.ratio = Math.max(1, top * (slow > .04 ? .72 : .86)); resize(); } else if (!vq.lite && slow > .026) { vq.lite = true; resize(); } else if (vq.shadow && slow > .045) { vq.shadow = false; resize(); } }
 function step(dt) {
-  if (view.todo) { const q = view.ready(), e = $('load'); e.hidden = q >= 1; e.querySelector('u').style.width = q * 100 + '%'; if (NET.on) { NET.push(); NET.G && (NET.G.last = NET.G.last.map(() => performance.now())); } seenF = 0; return; }
+  if (view.todo) { const q = view.ready(), e = $('load'); e.hidden = q >= 1; e.querySelector('u').style.width = q * 100 + '%'; seenF = 0; return; }
   const run = playing ? !paused : true;
   if (NET.on && playing) { NET.step(Math.min(.3, rawDt || dt)); events(); } else if (run) { acc += dt * TPS * (playing ? cfg.spd : 1); let n = 0; while (acc >= 1 && n++ < 5) { tick(); acc--; } if (acc > 1) acc = 0; events(); if (demo && S.over) startDemo(); }
   if (playing && !paused) {

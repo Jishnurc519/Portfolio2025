@@ -57,12 +57,14 @@ function genMap(id, seed) {
       if (hyp(dx, dy) < wob(a)) T[idx(x, y)] = v;
     } } };
   put(m.pools, 2); put(m.rocks, 1); if (lo?.extra) { const Z = T.slice(); put(lo.pools, 2); put(lo.rocks, 1); for (let i = 0; i < T.length; i++) if (Z[i]) T[i] = Z[i]; }
+  // strokes laid over the shapes, in order: [what, x0, y0, x1, y1, half width]. 0 opens the ground again
+  if (lo?.paint) for (const [v, a, b, c, d, w] of lo.paint) for (const f of [0, 1]) { const A = f ? N - 1 - a : a, B = f ? N - 1 - b : b, C2 = f ? N - 1 - c : c, D2 = f ? N - 1 - d : d, L = (C2 - A) ** 2 + (D2 - B) ** 2 || 1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = f ? N - 1 - x : x, Y = f ? N - 1 - y : y, t = Math.max(0, Math.min(1, ((x - A) * (C2 - A) + (y - B) * (D2 - B)) / L)), g = hyp(x - A - t * (C2 - A), y - B - t * (D2 - B)); if (g < w + (w > 1.6 ? .5 * sin(X * .9 + Y * .4 + seed) + .4 * sin(Y * 1.1 - X * .3) : 0)) T[idx(x, y)] = v; } }
   for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) if (j < 1 || h(i >> 1, j) > .5) T[idx(i, j)] = T[idx(i, N - 1 - j)] = T[idx(j, i)] = T[idx(N - 1 - j, i)] = 1;
   const clear = (x0, y0, r) => { for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) if (hyp(x - x0, y - y0) < r) T[idx(x, y)] = 0; };
   const F = m.fields.flatMap(([x, y]) => [[x, y], [N - 1 - x, N - 1 - y]]);
   for (const [x, y] of F) clear(x, y, 3.6);
   clear(...m.start, 9); clear(N - 1 - m.start[0], N - 1 - m.start[1], 9);
-  clear(12, 12, 6); clear(N - 13, N - 13, 6); const V = (m.civ || []).flatMap(([k, x, y]) => { const s = BUILDS[k].s; return [[k, x, y], [k, N - s - x, N - s - y]]; }); for (const [k, x, y] of V) clear(x + BUILDS[k].s / 2 - .5, y + BUILDS[k].s / 2 - .5, 2.8);
+  clear(12, 12, 6); clear(N - 13, N - 13, 6); const V = (m.civ || []).flatMap(([k, x, y]) => { const s = BUILDS[k].s; return lo && !lo.extra && x * 2 === N - s && y * 2 === N - s ? [[k, x, y]] : [[k, x, y], [k, N - s - x, N - s - y]]; }); for (const [k, x, y] of V) clear(x + BUILDS[k].s / 2 - .5, y + BUILDS[k].s / 2 - .5, 2.8);
   const W = new Uint8Array(N * N); if (lo?.weak) for (const [a, b, r] of lo.weak) for (const f of [0, 1]) { const X = f ? N - 1 - a : a, Y = f ? N - 1 - b : b; for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) if (!T[idx(x, y)] && hyp(x - X, y - Y) < r * wob(atan2(f ? Y - y : y - Y, f ? X - x : x - X))) W[idx(x, y)] = 1; }
   if (S?.sunk) for (const c of S.sunk) if (W[c]) T[c] = 2;
   return { T, F, V, W };
@@ -377,7 +379,7 @@ function tick0() {
   if (S.over) return; S.t++;
   for (const u of S.U) { u.px = u.x; u.py = u.y; }
   if (S.t % TPS === 0) for (const p of S.P) if (S.B.some(b => S.P[b.p] === p && b.k === 'hq')) p.cash += 3;
-  if (S.t % TPS === 0) for (const b of S.B) if (b.c >= 1 && !S.P[b.p].nt) { if (b.k === 'well') S.P[b.p].cash += 5; if (b.k === 'market' && !lowPower(b.p)) S.P[b.p].cash += 9; if (b.k === 'clinic') for (const u of S.U) if (u.p === b.p && UNITS[u.k].c === 'inf') u.hp = Math.min(def(u).hp, u.hp + def(u).hp * .012); }
+  if (S.t % TPS === 0) for (const b of S.B) if (b.c >= 1 && !S.P[b.p].nt) { if (b.k === 'well') S.P[b.p].cash += 5; if (b.k === 'market' && !lowPower(b.p)) S.P[b.p].cash += 9; if (b.k === 'rig') S.P[b.p].cash += 14; if (b.k === 'clinic' || b.k === 'works') for (const u of S.U) if (u.p === b.p && UNITS[u.k].c === (b.k === 'works' ? 'veh' : 'inf')) u.hp = Math.min(def(u).hp, u.hp + def(u).hp * .012); }
   if (S.t % 20 === 0) for (const u of S.U) if (UNITS[u.k].c === 'inf' && S.P[u.p].up.kit) u.hp = Math.min(def(u).hp, u.hp + def(u).hp * .012);
   // buildings
   for (const b of S.B) {
@@ -394,7 +396,7 @@ function tick0() {
           EV.push({ e: 'ready', p: b.p, k: q.k, x: cx(b), y: cy(b) }); } }
     }
     holdFire(b);
-    if ((b.k === 'turret' || b.k === 'aatower') && !low && !(b.em > S.t)) { b.cd--; if (!b.ta) b.ta = .01; if ((S.t + b.id) % 8 === 0 && !valid(b, d)) b.tg = acquire(b, d, d.r); const t = valid(b, d); if (t) edge(b, t) > d.r ? b.tg = 0 : shootAt(b, d, t); }
+    if ((b.k === 'battery' && !S.P[b.p].nt || (b.k === 'turret' || b.k === 'aatower') && !low) && !(b.em > S.t)) { b.cd--; if (!b.ta) b.ta = .01; if ((S.t + b.id) % 8 === 0 && !valid(b, d)) b.tg = acquire(b, d, d.r); const t = valid(b, d); if (t) edge(b, t) > d.r ? b.tg = 0 : shootAt(b, d, t); }
     if ((b.k === 'barracks' || b.k === 'factory') && S.t % 10 === 0) for (const u of S.U) if (u.p === b.p && (UNITS[u.k].c === 'inf') === (b.k === 'barracks') && hyp(u.x - cx(b), u.y - cy(b)) < 4.5) u.hp = Math.min(def(u).hp, u.hp + def(u).hp * .015);
   }
   // units

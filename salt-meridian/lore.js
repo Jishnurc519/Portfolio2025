@@ -126,6 +126,9 @@ const BSTORY = {
   block: 'Six squads can hold an empty apartment block and shoot from the windows. There are still names on the doorbells.',
   well: 'Republic wells, still pumping. Hold one and it pays you, and it has never cared who you are.',
   mast: 'It used to carry a radio play about lighthouse keepers. Climb it and you can see for thirty kilometres. The last episode was never broadcast.',
+  works: 'Nobody remembers who owned it. The hoist still works, so everybody has been polite about it. Leave a broken machine outside at night and it is usually better by morning.',
+  rig: 'The Republic drilled for water here and found lithium at eleven hundred metres. They filled in the wrong form and never came back. It has been running by itself ever since.',
+  battery: 'Coastal guns, from when there was a coast. The crews are long gone. The aiming gear is not, and it is loyal to whoever changed the fuses last.',
   clinic: 'Run by the same four doctors through all of it. They will treat your infantry anywhere on the map, and they will be rude about how it happened.',
 };
 

@@ -1,5 +1,5 @@
 // Salt Meridian: materials, procedural textures and mesh building. Everything is generated here; no image files.
-const uni = { fogT: { value: null }, wearT: { value: null }, fogC: { value: new THREE.Color(0x100b11) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, scarT: { value: null }, scarN: { value: 0 },
+const uni = { fogT: { value: null }, wearT: { value: null }, fogC: { value: new THREE.Color(0x020202) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, scarT: { value: null }, scarN: { value: 0 },
   c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, k0: { value: new THREE.Color() }, k1: { value: new THREE.Color() }, k2: { value: new THREE.Color() }, k3: { value: new THREE.Color() }, wetC: { value: new THREE.Color() }, crack: { value: 1 }, sunD: { value: new THREE.Vector3(0, 1, 0) }, sunC: { value: new THREE.Color() } };
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 

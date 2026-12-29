@@ -24,7 +24,7 @@ window.SITE = true;
       w.onclose = w.onerror = () => { if (l.w !== w) return; l.w = null; l.ok = false; if (!l.wait && !this.dead) { l.wait = 1; setTimeout(() => this.open(l), l.back = Math.min(8000, l.back * 1.7)); } }; }
     look() { const t = performance.now(), gap = t - (this.t0 || t); this.t0 = t; for (const l of this.L) if (l.w && gap > 5000) l.at = t - 4000; else if (l.w && t - l.at > 9000) { const w = l.w; try { w.close(); } catch (e) {} w.onclose(); } } // my own messages come back to me, so silence means the line is dead
     send(d) { const L = this.L.filter(l => l.ok && l.w.bufferedAmount < 6e4); if (!L.length) return false; const f = this.frame(0x30, this.str(this.topic), enc.encode(JSON.stringify(d))); for (const l of L) try { l.w.send(f); } catch (e) {} return true; }
-    close() { this.dead = true; this.fs.clear(); clearInterval(this.timer); for (const l of this.L) try { l.w?.close(); } catch (e) {} }
+    close() { this.dead = true; clearInterval(this.timer); for (const l of this.L) try { l.w?.close(); } catch (e) {} }
   }
   const open = id => new Promise((ok, no) => { const p = id ? new Peer(id, OPT) : new Peer(OPT); const t = setTimeout(() => { p.destroy(); no(new Error('timeout')); }, 12000); p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', e => { clearTimeout(t); if (!p.open) { p.destroy(); no(e); } }); });
   function dial(p, id, ms) { return new Promise(ok => { let done = false; const c = p.connect(id, { reliable: true, serialization: 'json' }), end = v => { if (done) return; done = true; clearTimeout(t); p.off('error', bad); if (!v) try { c.close(); } catch (e) {} ok(v); }, bad = e => { if (e.type === 'peer-unavailable' && String(e.message).includes(id)) end(null); }, t = setTimeout(() => end(null), ms); p.on('error', bad); c.on('open', () => end(c)); c.on('close', () => end(null)); }); }
@@ -73,7 +73,7 @@ window.SITE = true;
     onPeers(h) { this.hs.add(h); queueMicrotask(() => this.hs.has(h) && h({ peers: this.peers(), joined: [], left: [], updated: [] })); return () => this.hs.delete(h); }
     async presence(patch) { const n = { ...this.mine }; for (const k in patch) patch[k] === null ? delete n[k] : n[k] = JSON.parse(JSON.stringify(patch[k])); this.mine = n; this.dirty = true; setTimeout(() => this.fire(), 0); }
     wake() { if (this.dead || document.hidden) return; this.dirty = true; if (this.peer?.disconnected && !this.peer.destroyed) try { this.peer.reconnect(); } catch (e) {} setTimeout(() => this.check(), 1500); }
-    async leave() { document.removeEventListener('visibilitychange', this.vis); this.dead = true; clearInterval(this.timer); clearInterval(this.watch); this.hs.clear(); const m = { p: me, bye: 1 }; try { this.bus.send(m); this.up ? this.up.send(m) : this.pass(m); } catch (e) {} setTimeout(() => { this.drop(); this.bus.close(); }, 250); }
+    async leave() { document.removeEventListener('visibilitychange', this.vis); this.dead = true; this.fs.clear(); clearInterval(this.timer); clearInterval(this.watch); this.hs.clear(); const m = { p: me, bye: 1 }; try { this.bus.send(m); this.up ? this.up.send(m) : this.pass(m); } catch (e) {} setTimeout(() => { this.drop(); this.bus.close(); }, 250); }
   }
   // there is no public list of games on the open web: people get in by code or invite link
   const front = { peers: () => [], onPeers: () => () => {}, presence: async () => {}, connected: () => true, join: async n => { const r = new Room(n); try { await r.start(); return r; } catch (e) { r.leave(); throw e; } } };

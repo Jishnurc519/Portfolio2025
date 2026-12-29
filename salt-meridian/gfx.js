@@ -1,5 +1,5 @@
 // Salt Meridian: materials, procedural textures and mesh building. Everything is generated here; no image files.
-const uni = { fogT: { value: null }, wearT: { value: null }, fogC: { value: new THREE.Color(0x020202) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, scarT: { value: null }, scarN: { value: 0 },
+const uni = { fogT: { value: null }, wearT: { value: null }, fogC: { value: new THREE.Color(0x020202) }, mapN: { value: 72 }, detT: { value: null }, gndT: { value: null }, grdT: { value: null }, grrT: { value: null }, splT: { value: null }, wetT: { value: null }, dust: { value: new THREE.Color(0xd2b5ac) }, time: { value: 0 }, pat: { value: 0 }, gloss: { value: 0 }, scarT: { value: null }, scarN: { value: 0 },
   c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, k0: { value: new THREE.Color() }, k1: { value: new THREE.Color() }, k2: { value: new THREE.Color() }, k3: { value: new THREE.Color() }, wetC: { value: new THREE.Color() }, crack: { value: 1 }, sunD: { value: new THREE.Vector3(0, 1, 0) }, sunC: { value: new THREE.Color() } };
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 
@@ -72,7 +72,7 @@ diffuseColor.rgb=cl*mix(.3,1.,vAo);`)
 const BUMP = '';
 const LAND = function land(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 lay;varying vec2 vL;varying vec3 vN0;uniform sampler2D wearT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=lay;vN0=normal;vec4 w0=texture2D(wearT,position.xz/mapN);transformed.y-=(w0.r*.13+w0.g*w0.a*.16)*(1.-smoothstep(.3,.6,position.y));');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying vec3 vN0;uniform sampler2D gndT,splT,grdT,grrT,wearT;uniform vec3 c0,c1,c2,k0,k1,k2,k3,wetC;uniform float crack;').replace('void main() {', BUMP + '\nvoid main() {')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying vec3 vN0;uniform sampler2D gndT,splT,grdT,grrT,wearT;uniform vec3 c0,c1,c2,k0,k1,k2,k3,wetC;uniform float crack,pat,gloss,mapN;float hs(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.55);}').replace('void main() {', BUMP + '\nvoid main() {')
     .replace('#include <color_fragment>', `
 vec2 gu=vW.xz/9.;vec4 g1=texture2D(gndT,gu),g2=texture2D(gndT,vW.zx/23.+.37),mc=texture2D(gndT,vW.xz/61.+.2),fn=texture2D(gndT,vW.xz/3.1);vec4 sp=texture2D(splT,vF);
 vec3 wn=normalize(vN0);float slope=1.-smoothstep(.62,.86,wn.y),high=smoothstep(.5,1.1,vW.y);
@@ -80,7 +80,20 @@ vec4 we=texture2D(wearT,vF+(fn.xy-.5)*.004);vec2 wd=vec2(texture2D(wearT,vF+vec2
 float cr=max(crack*smoothstep(.5,.6,mc.a+(g2.a-.5)*.35)*(1.-sp.r)*(1.-high)*(1.-we.r*.8),thin);
 float hg=mix(g1.g*.65+fn.g*.35,g1.r,cr);
 vec3 soil=mix(c0,c1,smoothstep(.36,.62,mc.a*.6+g2.g*.4));soil*=soil*.55+.45;soil*=.12+hg*1.12;soil*=mix(vec3(1.06,1.03,.98),vec3(.68,.64,.66),smoothstep(.42,.66,g2.a*.7+mc.g*.3));
-soil=mix(soil,c1*c1*(.16+.72*fn.g),clamp(sp.r*1.25,0.,.92));soil=mix(soil,wetC*wetC*(.22+.7*g1.g),sp.g*.85);
+vec2 pw=vW.xz;float shine=0.;
+if(pat>.5&&high<1.){vec3 s0=soil;
+if(pat<1.5){vec2 p=pw*vec2(2.6,2.1);p.x+=step(1.,mod(p.y,2.))*.5;vec2 f=abs(fract(p)-.5);float g=smoothstep(.5,.36,max(f.x,f.y)),b=hs(floor(p));soil*=.28+g*(.62+.6*b);shine=g*.25*b;}
+else if(pat<2.5){float s=abs(fract((pw.x+pw.y)*.95+mc.a*.5)-.5)*2.;soil*=.55+.62*smoothstep(.1,.55,s);soil=mix(soil,vec3(.8,.76,.68)*(.4+.7*fn.g),smoothstep(.56,.7,g2.a)*.55);}
+else if(pat<3.5){vec2 p=pw/1.7;vec2 f=abs(fract(p)-.5);float k=mod(floor(p.x)+floor(p.y),2.),b=hs(floor(p));soil*=mix(.5,1.25,k)*(.8+.4*b)*(.25+.75*smoothstep(.5,.47,max(f.x,f.y)));shine=.3*b;}
+else if(pat<4.5){float v=smoothstep(.05,.0,abs(g1.r-.42)),q=smoothstep(.4,.7,g2.a);soil=soil*(.5+.5*fn.g)+vec3(.03,.42,.24)*v*(.35+.65*q)*(.75+.25*sin(time*.8+pw.x*.3));shine=.5+.4*q;}
+else if(pat<5.5){float s=sin((pw.x*.55+pw.y*.95+mc.a*7.+g2.g*2.)*4.2)*.5+.5;soil*=.68+.5*s*s;}
+else if(pat<6.5){float b=smoothstep(.62,.78,fn.a);soil=mix(soil,vec3(.34,.56,.66),smoothstep(.45,.62,g2.a)*.7);soil+=vec3(.5,.6,.64)*b*.35;soil=mix(soil,vec3(.86,.93,.96),smoothstep(.54,.7,mc.g)*.6);shine=.6;}
+else if(pat<7.5){float b=smoothstep(.5,.6,g2.a*.7+fn.g*.3);soil=mix(soil,wetC*wetC*(.3+.5*g1.g),b*.8);shine=b*.9;}
+else if(pat<8.5){float h=mapN*.5,o=pw.y<h?1.6:-1.6,d=abs(pw.x-h-o),e=step(2.6,abs(pw.y-h))*step(.28,fract(pw.y*.42));soil=mix(soil,vec3(.62,.07,.03)*(.5+.7*fn.g),smoothstep(.2,.13,d)*e*smoothstep(.2,.42,g1.g+fn.g*.3)*.92);float t=step(.93,fract(pw.y*.105))*smoothstep(1.,.9,d)*step(d,.95);soil=mix(soil,vec3(.1),t*.7);}
+else if(pat<9.5){float b=smoothstep(.5,.66,g2.a*.6+mc.g*.4);soil=mix(soil,vec3(.62,.6,.12)*(.35+.7*g1.g),b*.7);soil+=vec3(.5,.46,.2)*smoothstep(.7,.86,fn.a)*.4;shine=b*.5;}
+else {soil=mix(soil,vec3(.78,.84,.92)*(.55+.5*fn.g),smoothstep(.44,.6,g2.a*.55+mc.a*.45)*.9);}
+soil=mix(soil,s0,clamp(thin*1.4,0.,1.));}
+soil=mix(soil,c1*c1*(.16+.72*fn.g),clamp(sp.r*(pat>.5&&pat<1.5||pat>2.5&&pat<3.5||pat>7.5&&pat<8.5?.45:1.05),0.,.88));soil=mix(soil,wetC*wetC*(.22+.7*g1.g),sp.g*.85);
 soil*=1.+thin*.75;float fis=smoothstep(.46,.2,g1.r)*thin;soil=mix(soil,vec3(.012,.014,.012),fis*(.35+.65*we.a));soil+=vec3(.5,.06,.015)*fis*smoothstep(.35,1.,we.a)*(.6+.4*sin(time*3.+vW.x));soil=mix(soil,c1*c1*(.1+.42*fn.g),we.r*.85);
 vec3 wt=pow(abs(wn),vec3(4.));wt/=wt.x+wt.y+wt.z;vec3 q=vW/5.;q.y*=.8;vec3 qx=dFdx(q),qy=dFdy(q);bool rocky=slope>.02||high>.01;float rk=.5,rf=.5;
 #define RT(t,c,m) textureGrad(t,q.c*m,qx.c*m,qy.c*m)
@@ -94,7 +107,7 @@ vec3 gr=vec3(0.);if(rocky){vec2 rx=(RT(grrT,zy,1.).xy-.5)+(RT(grrT,zy,3.1).xy-.5
 gr=vec3(0.,rx.y,rx.x)*wt.x+vec3(ry.x,0.,ry.y)*wt.y+vec3(rz.x,rz.y,0.)*wt.z;}
 float rw=max(rm,high*.35);vec3 pn=normalize(wn-vec3(gs.x,0.,gs.y)*(1.-rw)*1.5-gr*rw*3.2);`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(pn,0.)).xyz);')
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.93-cr*.12,.28,wet*.8);');
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.93-cr*.12,.93-.75*max(gloss,shine)*(1.-rm),clamp(shine*1.6+gloss*.4,0.,1.)),.28,wet*.8);');
 };
 const STONE = function stone(s) { // boulders share the cliff texture
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvN0=normal;');

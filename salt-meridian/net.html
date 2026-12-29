@@ -1,7 +1,7 @@
 <!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Salt Meridian connection check</title>
 <style>body{background:#0b0a09;color:#e8dfd0;font:16px/1.5 system-ui;margin:0;padding:20px;max-width:560px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}iframe{width:100%;height:150px;border:1px solid #433}</style>
 <h1>Connection check</h1><p>Leave this open for 30 seconds, then send a screenshot.</p><pre id="o">Starting</pre><div id="f"></div>
-<script src="peerjs.min.js"></script><script src="webroom.js?v=5e80fda5"></script><script>
+<script src="peerjs.min.js"></script><script src="webroom.js?v=2622afc3"></script><script>
 const q=new URLSearchParams(location.search);window.NOCAST=q.has('n');const code=q.get('r')||Math.random().toString(36).slice(2,8),kid=q.has('k'),out=document.getElementById('o'),T0=performance.now(),sec=()=>((performance.now()-T0)/1000).toFixed(1)+'s';
 if(!kid&&!q.get('room'))document.getElementById('f').innerHTML='<iframe src="net.html?k=1&r='+code+(q.has('n')?'&n=1':'')+'"></iframe>';
 const R={},probe=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://public.cloud.shiftr.io/mqtt','wss://public.cloud.shiftr.io','wss://mqtt.eclipseprojects.io/mqtt'];

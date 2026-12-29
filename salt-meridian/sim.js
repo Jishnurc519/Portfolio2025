@@ -300,9 +300,11 @@ function fire(e, t, d) {
   EV.push({ e: 'muz', s: e.id, w: d.w, x, y, a: atan2(ty - y, tx - x), fa: UNITS[e.k]?.c === 'air' });
 }
 const edge = (e, t) => hyp(cx(t) - cx(e), cy(t) - cy(e)) - (isB(t) ? BUILDS[t.k].s / 2 - .2 : 0);
+let PX = new Float64Array(0), PY = new Float64Array(0), PS = new Uint8Array(0);
 function acquire(e, d, range) {
-  let best = 0, bs = 1e9;
+  let best = 0, bs = 1e9; const ex = cx(e), ey = cy(e), far = range + 5;
   for (const L of [S.U, S.B]) for (const t of L) {
+    const qx = t.x - ex, qy = t.y - ey; if (qx > far || qx < -far || qy > far || qy < -far) continue;
     if (!foe(e.p, t.p) || t.hp <= 0 || t.hd) continue;
     const m = MATRIX[d.w][def(t).c]; if (!m) continue;
     const g = edge(e, t); if (g > range || d.min && g < d.min) continue;
@@ -436,9 +438,10 @@ function tick0() {
     else if (hyp(u.x - u.ax, u.y - u.ay) > 2.5) steer(u, d, u.ax, u.ay, idx(u.ax, u.ay));
   }
   // keep units from stacking
-  const U = S.U; for (let i = 0; i < U.length; i++) { const a = U[i], A = UNITS[a.k]; if (a.k === 'hauler' || a.gh > S.t) continue; for (let j = i + 1; j < U.length; j++) { const b = U[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 2.4 || dx < -2.4 || dy > 2.4 || dy < -2.4 || b.k === 'hauler' || b.gh > S.t) continue;
+  const U = S.U, nU = U.length; if (PX.length < nU) { PX = new Float64Array(nU + 64); PY = new Float64Array(nU + 64); PS = new Uint8Array(nU + 64); } for (let i = 0; i < nU; i++) { const a = U[i]; PX[i] = a.x; PY[i] = a.y; PS[i] = a.k === 'hauler' || a.gh > S.t ? 1 : 0; }
+  for (let i = 0; i < nU; i++) { if (PS[i]) continue; const a = U[i], A = UNITS[a.k]; for (let j = i + 1; j < nU; j++) { const dx = PX[j] - PX[i]; if (dx > 2.4 || dx < -2.4) continue; const dy = PY[j] - PY[i]; if (dy > 2.4 || dy < -2.4 || PS[j]) continue; const b = U[j];
     const B = UNITS[b.k]; if ((A.c === 'air') !== (B.c === 'air')) continue;
-    const r = FOOT[A.role] + FOOT[B.role], l = hyp(dx, dy) || .01; if (l < r) { const f = Math.min(.12, (r - l) * .16), X = dx / l * f || .02, Y = dy / l * f; nudge(a, -X, -Y, A.c === 'air'); nudge(b, X, Y, A.c === 'air'); } } }
+    const r = FOOT[A.role] + FOOT[B.role], l = hyp(dx, dy) || .01; if (l < r) { const f = Math.min(.12, (r - l) * .16), X = dx / l * f || .02, Y = dy / l * f; nudge(a, -X, -Y, A.c === 'air'); nudge(b, X, Y, A.c === 'air'); PX[i] = a.x; PY[i] = a.y; PX[j] = b.x; PY[j] = b.y; } } }
   // shells in flight
   for (const j of S.J) if (S.t >= j.b) { const t = get(j.g); j.x1 = 1; if (t && t.hp > 0 && hyp(cx(t) - j.tx, cy(t) - j.ty) < (isB(t) ? 2.5 : 1.6)) hurt(t, j.d, j.w, j.s); if (j.r) splash(j.tx, j.ty, j.r, j.d * .6, j.w, j.p, j.s, j.g); EV.push({ e: 'boom', w: j.w, x: j.tx, y: j.ty, r: j.r, ta: j.ta, k: get(j.s)?.k, a: atan2(j.ty - j.y, j.tx - j.x) }); }
   S.J = S.J.filter(j => !j.x1);

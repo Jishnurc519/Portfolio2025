@@ -97,7 +97,7 @@ const SPIRE = [T => [['b', .4, 2.6, .4, 0, 1.3, 0, 0x5a6470], ['b', .3, .8, .3, 
 SPIRE.forEach((f, i) => { MODELS['spire_' + i] = T => [f(T)]; });
 const GROW = { t: -9, n: new Map(), h: new Map() };
 function heights(T, dt) { // how built up it is round each building, looked at twice a second
-  if (T < GROW.t) { GROW.n.clear(); GROW.h.clear(); GROW.t = -9; } if (T - GROW.t < .5) return; const first = GROW.t < 0; GROW.t = T; for (const b of S.B) { const civ = BUILDS[b.k].civ, R = 9; let n = 0; for (const o of S.B) if (o !== b && o.c >= 1 && !!BUILDS[o.k].civ === !!civ && (civ || S.P[o.p].team === S.P[b.p].team)) { const g = hyp(cx(o) - cx(b), cy(o) - cy(b)); if (g < R) n += guard(o.k) ? .35 : 1 - g / R * .5; } GROW.n.set(b.id, n); }
+  if (T < GROW.t) { GROW.n.clear(); GROW.h.clear(); GROW.t = -9; } if (T - GROW.t < .5) return; const first = GROW.t < 0; GROW.t = T; const L = S.B, m = L.length, X = L.map(cx), Y = L.map(cy), C = L.map(b => BUILDS[b.k].civ ? -1 : S.P[b.p].team), Wt = L.map(b => b.c < 1 ? 0 : guard(b.k) ? .35 : 1); for (let i = 0; i < m; i++) { let n = 0; const x = X[i], y = Y[i], c = C[i]; for (let j = 0; j < m; j++) { if (C[j] !== c || !Wt[j] || i === j) continue; const u = X[j] - x, v = Y[j] - y, g = u * u + v * v; if (g < 81) n += Wt[j] < 1 ? .35 : 1 - Math.sqrt(g) / 18; } GROW.n.set(L[i].id, n); }
   GROW.duck = new Set(); for (const b of S.B) if (b.k === 'block') { const h = 1 + tallOf(b) * .95, x = cx(b), z = cy(b); for (const u of S.U) if (Math.abs(u.x - x) < 1.7 && z - u.y > .6 && z - u.y < h && (ally(u.p) || demo || vis[idx(u.x, u.y)])) { GROW.duck.add(b.id); break; } } // a tower steps down when somebody is behind it
 
 }

@@ -151,25 +151,34 @@ const MAT = {}; // colour -> rough, metal, glow, kind (0 paint, 1 rubber, 2 conc
 function matOf(c, blg, T) { if (MAT[c]) return MAT[c]; if (c === T) return blg ? [.62, .15, 0, 0] : [.55, .25, 0, 0]; return blg ? [.88, 0, 0, 2] : [.6, .2, 0, 0]; }
 // low: the same silhouette, paint and shading with the small fittings left off, for when a whole army is on screen
 const major = ([s, a, b, c]) => { if (s !== 'b' && s !== 'w') return Math.max(a, c || 0) >= .1 || b >= .4 && Math.max(a, c || 0) > .03; const d = [a, b, c].sort((x, y) => x - y); return d[2] >= .2 && d[1] >= .07 || d[2] >= .12 && d[0] >= .1; };
-function mesh(parts, T, blg, low) {
+const PRIM = new Map(), AOC = new Map(); // shapes already cut, and shading already worked out. Another player's colour reuses both
+function prim(s, a, b, c, low) {
+  const key = s + a + '_' + b + '_' + c + (low ? 'l' : ''); let r = PRIM.get(key); if (r) return r; let g;
+  if (s === 'b') g = bevelBox(a, b, c, 0, low); else if (s === 'w') g = bevelBox(a, b, c, 1, low); else {
+    const big = Math.max(a, c || 0), n = low ? big < .16 ? 5 : 8 : big < .032 ? 4 : big < .06 ? 6 : big < .16 ? 10 : big < .4 ? 14 : 22;
+    g = s === 'c' ? new THREE.CylinderGeometry(a, c, b, n) : s === 'h' ? new THREE.CylinderGeometry(a, c, b, 6) : s === 's' ? new THREE.SphereGeometry(a, low ? 6 : big < .1 ? 6 : big < .2 ? 9 : big < .4 ? 12 : 16, low ? 4 : big < .1 ? 4 : big < .2 ? 6 : big < .4 ? 8 : 10).scale(1, b, c) : new THREE.ConeGeometry(a, b, n);
+    g = g.toNonIndexed(); if (s === 'h') g.computeVertexNormals(); }
+  r = { p: g.attributes.position.array, n: g.attributes.normal.array, F: g.userData.length ? g.userData : null }; if (PRIM.size > 2600) PRIM.clear(); PRIM.set(key, r); return r; }
+const mM = new THREE.Matrix4(), mQ = new THREE.Quaternion(), mE = new THREE.Euler(), mK = new THREE.Color(), mV = new THREE.Vector3(), m1 = new THREE.Vector3(1, 1, 1);
+function mesh(parts, T, blg, low, id) {
   if (low) parts = parts.filter(major);
-  const pos = [], nor = [], col = [], mts = [], box = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), k = new THREE.Color(), one = new THREE.Vector3(1, 1, 1), own = [];
-  parts.forEach(([s, a, b, c, x, y, z, co, rx = 0, ry = 0, rz = 0], pi) => {
-    let g; if (s === 'b') g = bevelBox(a, b, c, 0, low); else if (s === 'w') g = bevelBox(a, b, c, 1, low); else {
-      const big = Math.max(a, c || 0), n = low ? big < .16 ? 5 : 8 : big < .032 ? 4 : big < .06 ? 6 : big < .16 ? 10 : big < .4 ? 14 : 22;
-      g = s === 'c' ? new THREE.CylinderGeometry(a, c, b, n) : s === 'h' ? new THREE.CylinderGeometry(a, c, b, 6) : s === 's' ? new THREE.SphereGeometry(a, low ? 6 : big < .1 ? 6 : big < .2 ? 9 : big < .4 ? 12 : 16, low ? 4 : big < .1 ? 4 : big < .2 ? 6 : big < .4 ? 8 : 10).scale(1, b, c) : new THREE.ConeGeometry(a, b, n);
-      g = g.toNonIndexed(); if (s === 'h') g.computeVertexNormals(); }
-    const F = g.userData.length ? g.userData : null; m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), one); g.applyMatrix4(m); g.computeBoundingBox(); const B = g.boundingBox; box.push([B.min.x, B.min.y, B.min.z, B.max.x, B.max.y, B.max.z]);
-    k.setHex(co).convertSRGBToLinear(); const M = matOf(co, blg, T), P = g.attributes.position; for (let i = 0; i < P.count; i++) { col.push(k.r, k.g, k.b); mts.push(M[0], M[1], M[2], M[3] + (F && F[i] ? .45 : 0)); own.push(pi); }
-    for (const v of P.array) pos.push(v); for (const v of g.attributes.normal.array) nor.push(v); });
-  // bake how much sky each vertex can see
-  const ao = [], R = blg ? .85 : .5, D = [[0, 0, 1], [.75, .1, .65], [-.75, .1, .65], [.1, .75, .65], [-.1, -.75, .65], [.5, .5, .7], [-.5, -.5, .7]], seenAo = new Map();
-  for (let i = 0; i < pos.length; i += 3) {
-    const key = (pos[i] * 50 | 0) + ',' + (pos[i + 1] * 50 | 0) + ',' + (pos[i + 2] * 50 | 0) + ',' + (nor[i] * 4 | 0) + (nor[i + 1] * 4 | 0) + (nor[i + 2] * 4 | 0); let v = seenAo.get(key);
-    if (v === undefined) { const nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], tx = Math.abs(ny) > .8 ? 1 : 0, ty = tx ? 0 : 1; let ux = ty * nz, uy = -tx * nz, uz = tx * ny - ty * nx; const l = Math.hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l; const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux, ox = pos[i] + nx * .025, oy = pos[i + 1] + ny * .025, oz = pos[i + 2] + nz * .025; let hit = 0;
-      for (const [p, r, s] of D) { const d = [ux * p + wx * r + nx * s, uy * p + wy * r + ny * s, uz * p + wz * r + nz * s]; let near = R; if (d[1] < 0) near = Math.min(near, -oy / d[1]); for (let b = 0; b < box.length; b++) { const B = box[b]; if (b === own[i / 3]) continue; let t0 = 0, t1 = near; const O = [ox, oy, oz]; for (let a = 0; a < 3 && t0 <= t1; a++) { if (Math.abs(d[a]) < 1e-5) { if (O[a] < B[a] || O[a] > B[a + 3]) t1 = -1; } else { let A = (B[a] - O[a]) / d[a], C2 = (B[a + 3] - O[a]) / d[a]; if (A > C2) [A, C2] = [C2, A]; if (A > t0) t0 = A; if (C2 < t1) t1 = C2; } } if (t0 <= t1) near = Math.min(near, t0); } hit += 1 - near / R; }
-      v = Math.max(.12, 1 - hit / D.length * 1.15); seenAo.set(key, v); }
-    ao.push(v);
-  }
-  const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['mt', mts, 4], ['ao', ao, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g;
+  const PR = parts.map(p => prim(p[0], p[1], p[2], p[3], low)), nv = PR.reduce((a, r) => a + r.p.length / 3, 0), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), mts = new Float32Array(nv * 4), np = parts.length, box = new Float64Array(np * 6); let o = 0;
+  for (let pi = 0; pi < np; pi++) { const [, , , , x, y, z, co, rx = 0, ry = 0, rz = 0] = parts[pi], r = PR[pi], P = r.p, Nn = r.n, n = P.length / 3, turned = rx || ry || rz; mM.compose(mV.set(x, y, z), mQ.setFromEuler(mE.set(rx, ry, rz)), m1); const e = mM.elements; let a0 = 1e9, a1 = 1e9, a2 = 1e9, b0 = -1e9, b1 = -1e9, b2 = -1e9; mK.setHex(co).convertSRGBToLinear(); const M = matOf(co, blg, T);
+    for (let i = 0; i < n; i++, o++) { const k = i * 3, X = P[k], Y = P[k + 1], Z = P[k + 2], q = o * 3; let u, v, w; if (turned) { u = e[0] * X + e[4] * Y + e[8] * Z + x; v = e[1] * X + e[5] * Y + e[9] * Z + y; w = e[2] * X + e[6] * Y + e[10] * Z + z; const A = Nn[k], B = Nn[k + 1], C2 = Nn[k + 2]; nor[q] = e[0] * A + e[4] * B + e[8] * C2; nor[q + 1] = e[1] * A + e[5] * B + e[9] * C2; nor[q + 2] = e[2] * A + e[6] * B + e[10] * C2; } else { u = X + x; v = Y + y; w = Z + z; nor[q] = Nn[k]; nor[q + 1] = Nn[k + 1]; nor[q + 2] = Nn[k + 2]; }
+      pos[q] = u; pos[q + 1] = v; pos[q + 2] = w; if (u < a0) a0 = u; if (v < a1) a1 = v; if (w < a2) a2 = w; if (u > b0) b0 = u; if (v > b1) b1 = v; if (w > b2) b2 = w; col[q] = mK.r; col[q + 1] = mK.g; col[q + 2] = mK.b; const t = o * 4; mts[t] = M[0]; mts[t + 1] = M[1]; mts[t + 2] = M[2]; mts[t + 3] = M[3] + (r.F && r.F[i] ? .45 : 0); }
+    box.set([a0, a1, a2, b0, b1, b2], pi * 6); }
+  // bake how much sky each vertex can see. Only the parts close by can be in the way
+  let ao = id && AOC.get(id); if (!ao || ao.length !== nv) { ao = new Float32Array(nv); const R = blg ? .85 : .5, seenAo = new Map(), near0 = new Int32Array(np); let i0 = 0;
+    for (let pi = 0; pi < np; pi++) { const c = pi * 6, n = PR[pi].p.length / 3, g = R + .03; let nn = 0; for (let b = 0; b < np; b++) { const q = b * 6; if (b !== pi && box[q] <= box[c + 3] + g && box[q + 3] >= box[c] - g && box[q + 1] <= box[c + 4] + g && box[q + 4] >= box[c + 1] - g && box[q + 2] <= box[c + 5] + g && box[q + 5] >= box[c + 2] - g) near0[nn++] = q; } seenAo.clear();
+      for (let i = i0; i < i0 + n; i++) { const p3 = i * 3, nx = nor[p3], ny = nor[p3 + 1], nz = nor[p3 + 2], key = (((pos[p3] * 50 | 0) + 4096) * 8192 + ((pos[p3 + 1] * 50 | 0) + 4096)) * 8192 * 729 + ((pos[p3 + 2] * 50 | 0) + 4096) * 729 + ((nx * 4 | 0) + 4) * 81 + ((ny * 4 | 0) + 4) * 9 + (nz * 4 | 0) + 4; let v = seenAo.get(key);
+        if (v === undefined) { const tx = Math.abs(ny) > .8 ? 1 : 0, ty = tx ? 0 : 1; let ux = ty * nz, uy = -tx * nz, uz = tx * ny - ty * nx; const l = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1; ux /= l; uy /= l; uz /= l; const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux, ox = pos[p3] + nx * .025, oy = pos[p3 + 1] + ny * .025, oz = pos[p3 + 2] + nz * .025; let hit = 0;
+          for (let d = 0; d < 21; d += 3) { const P = AOD[d], Rr = AOD[d + 1], Ss = AOD[d + 2], dx = ux * P + wx * Rr + nx * Ss, dy = uy * P + wy * Rr + ny * Ss, dz = uz * P + wz * Rr + nz * Ss; let near = R; if (dy < 0) near = Math.min(near, -oy / dy);
+            for (let b = 0; b < nn; b++) { const q = near0[b]; let t0 = 0, t1 = near, A, C2; if (Math.abs(dx) < 1e-5) { if (ox < box[q] || ox > box[q + 3]) continue; } else { A = (box[q] - ox) / dx; C2 = (box[q + 3] - ox) / dx; if (A > C2) { const w = A; A = C2; C2 = w; } if (A > t0) t0 = A; if (C2 < t1) t1 = C2; if (t0 > t1) continue; }
+              if (Math.abs(dy) < 1e-5) { if (oy < box[q + 1] || oy > box[q + 4]) continue; } else { A = (box[q + 1] - oy) / dy; C2 = (box[q + 4] - oy) / dy; if (A > C2) { const w = A; A = C2; C2 = w; } if (A > t0) t0 = A; if (C2 < t1) t1 = C2; if (t0 > t1) continue; }
+              if (Math.abs(dz) < 1e-5) { if (oz < box[q + 2] || oz > box[q + 5]) continue; } else { A = (box[q + 2] - oz) / dz; C2 = (box[q + 5] - oz) / dz; if (A > C2) { const w = A; A = C2; C2 = w; } if (A > t0) t0 = A; if (C2 < t1) t1 = C2; if (t0 > t1) continue; } near = t0; }
+            hit += 1 - near / R; }
+          v = Math.max(.12, 1 - hit / 7 * 1.15); seenAo.set(key, v); }
+        ao[i] = v; } i0 += n; } if (id) AOC.set(id, ao); }
+  const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['mt', mts, 4], ['ao', ao, 1]]) g.setAttribute(n, new THREE.BufferAttribute(a, s)); return g;
 }
+const AOD = [0, 0, 1, .75, .1, .65, -.75, .1, .65, .1, .75, .65, -.1, -.75, .65, .5, .5, .7, -.5, -.5, .7];

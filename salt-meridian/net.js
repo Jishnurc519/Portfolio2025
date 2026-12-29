@@ -16,7 +16,7 @@ const NET = {
   async enter(code, host) {
     if (this.busy) return; this.busy = true; this.err = ''; { const m = document.getElementById('mperr'); if (m) { m.textContent = 'Connecting…'; m.scrollIntoView?.({ block: 'nearest' }); } }
     try {
-      const r = await this.base.join('salt10-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
+      const r = await this.base.join('salt11-' + code.toLowerCase()); this.room = r; this.code = code; this.host = host; this.after = false; this.noHost = 0; this.st.rdy = 0; this.G = null;
       if (host) this.H = { map: this.H?.map || 'flats', ai: this.H?.ai || 0, d: this.H?.d ?? 1, t: Date.now(), kick: [] };
       this.unsub = [r.onPeers(() => this.peers(), () => this.lost())]; this.tell(); this.advert();
       try { localStorage.setItem('saltm:mp', JSON.stringify({ code, t: Date.now() })); } catch (e) {}
@@ -30,8 +30,10 @@ const NET = {
   tell() { // my lobby state, whole
     if (!this.room) return; const s = this.st; const p = { l: { id: this.cid, n: s.name || 'Player', f: s.f, c: s.c, m: s.team, b: bossesWon(), r: s.rdy, h: this.host ? 1 : 0 }, H: this.host ? this.H : null, go: this.on ? this.G.go : null };
     this.room.presence(p).catch(() => {}); },
+  crowd() { // a phone that reloads leaves its old self behind for a while. Only the newest of each person counts
+    const m = new Map(), L = []; for (const q of this.room.peers()) { const id = q.presence.l?.id; if (typeof id !== 'string') { L.push(q); continue; } const o = m.get(id); if (!o || q.sameTab || !o.sameTab && q.updatedAt >= o.updatedAt) m.set(id, q); } return [...L, ...m.values()]; },
   members() { // one entry per person, me first by join order of id
-    if (!this.room) return []; const m = new Map(); for (const p of this.room.peers()) { const l = p.presence.l; if (p.kind !== 'viewer' || !l || typeof l.id !== 'string') continue; if (m.has(l.id) && !p.sameTab) continue; m.set(l.id.slice(0, 12), { id: l.id.slice(0, 12), me: p.sameTab, name: clean(l.n), f: num(l.f, 0, 2), c: num(l.c, -1, 8), team: num(l.m, 1, 4), bs: bossList(l.b), rdy: !!l.r, host: !!l.h, H: p.presence.H, pr: p.presence }); }
+    if (!this.room) return []; const m = new Map(); for (const p of this.crowd()) { const l = p.presence.l; if (p.kind !== 'viewer' || !l || typeof l.id !== 'string') continue; if (m.has(l.id) && !p.sameTab) continue; m.set(l.id.slice(0, 12), { id: l.id.slice(0, 12), me: p.sameTab, name: clean(l.n), f: num(l.f, 0, 2), c: num(l.c, -1, 8), team: num(l.m, 1, 4), bs: bossList(l.b), rdy: !!l.r, host: !!l.h, H: p.presence.H, pr: p.presence }); }
     if (!m.has(this.cid)) m.set(this.cid, { id: this.cid, me: true, name: this.st.name || 'Player', f: this.st.f, c: this.st.c, team: this.st.team, bs: bossesWon(), rdy: !!this.st.rdy, host: this.host, H: this.H, pr: {} });
     return [...m.values()].map(q => ({ ...q, c: q.c >= 0 && COMMANDERS[q.c].f !== q.f ? -1 : q.c })).sort((a, b) => b.host - a.host || (a.id < b.id ? -1 : 1)); },
   settings() { const h = this.host ? this.H : this.members().find(m => m.host)?.H; return h && typeof h === 'object' ? { map: MAPS[h.map] ? h.map : 'flats', ai: num(h.ai, 0, 3), d: num(h.d, 0, 2), bo: h.bo ?? 1 ? 1 : 0, go: h.go } : null; },
@@ -74,7 +76,7 @@ const NET = {
     this.room.presence({ b }).catch(() => { delete b.x; }); },
   hear() {
     const G = this.G; if (!G || !this.room) return;
-    for (const q of this.room.peers()) { const b = q.presence.b, l = q.presence.l; if (!b || q.sameTab || b.g !== G.go.g || !Number.isInteger(b.p) || b.p === ME || !G.P[b.p] || G.P[b.p].id !== String(l?.id || '')) continue; const p = b.p; (G.rq ||= {})[p] = b.rq; G.lgs[p] = num(b.lg, LAG, 6); if (G.lk?.[p] !== b.k) { (G.lk ||= {})[p] = b.k; G.last[p] = performance.now(); }
+    for (const q of this.crowd()) { const b = q.presence.b, l = q.presence.l; if (!b || q.sameTab || b.g !== G.go.g || !Number.isInteger(b.p) || b.p === ME || !G.P[b.p] || G.P[b.p].id !== String(l?.id || '')) continue; const p = b.p; (G.rq ||= {})[p] = b.rq; G.lgs[p] = num(b.lg, LAG, 6); if (G.lk?.[p] !== b.k) { (G.lk ||= {})[p] = b.k; G.last[p] = performance.now(); }
       if (b.s && G.heard?.[p] !== b.s) { (G.heard ||= {})[p] = b.s; const m = SAY[num(b.s[0], 0, SAY.length - 1)]; this.ui.toast(this.nameOf(p) + ': ' + m); this.ui.play('radio'); } else if (!b.s && G.heard) G.heard[p] = null;
       if (b.d && p === this.boss()) for (const k in b.d) if (!(k in G.drop) && +k !== ME && G.P[k]) this.dropAt(+k, b.d[k]);
       if (b.d && String(ME) in b.d && b.ep === G.ep && !G.want && p === this.boss()) { G.want = 1; G.rx = null; } // they carried on without me
@@ -97,7 +99,7 @@ const NET = {
   wait(t, p = -1) { const w = document.getElementById('wait'); w.hidden = !t; if (!t) return; const b = w.querySelector('b'), s = this.G.stall; b.textContent = t + (s > 5 ? ' (' + (s | 0) + 's)' : ''); const k = document.getElementById('waitb'); k.hidden = p < 0 || this.boss() !== ME; k.textContent = 'Let the computer play for them'; k.onclick = () => { this.dropAt(p, this.G.seen[p] + 1); this.push(true); }; },
   // ---------- putting everyone back in step: the lead phone sends the whole battle, everyone loads the same copy ----------
   async sendState() {
-    const G = this.G; if (G.sync) return; G.sync = { id: G.ep + 1, acks: {}, i: 0, part: null }; for (const p in G.drop) if (this.room.peers().some(q => q.presence.b?.rq && q.presence.b.p === +p && q.presence.l?.id === G.P[p].id)) { delete G.drop[p]; S.P[p].ai = 0; }
+    const G = this.G; if (G.sync) return; G.sync = { id: G.ep + 1, acks: {}, i: 0, part: null }; for (const p in G.drop) if (this.crowd().some(q => q.presence.b?.rq && q.presence.b.p === +p && q.presence.l?.id === G.P[p].id)) { delete G.drop[p]; S.P[p].ai = 0; }
     const raw = packSave(), z = await squeeze(raw), parts = z.match(/[\s\S]{1,2400}/g); if (this.G !== G) return; Object.assign(G.sync, { raw, parts, turn: G.turn, tick: G.tick, drop: { ...G.drop }, t: performance.now() }); this.trade(0); },
   trade() {
     const G = this.G, X = G.sync; if (!X?.parts) return; const need = G.P.map((_, p) => p).filter(p => p !== ME && this.human(p) && performance.now() - G.last[p] < 12000), got = need.length ? Math.min(...need.map(p => X.acks[p] ?? 0)) : X.parts.length;

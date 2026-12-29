@@ -4,8 +4,8 @@ const POST = {
   env: 0, amb: 0, fin: 0, puls: 0, kind: 0, heat: 0, mode: 0, rnd: 0, on: true,
   init() {
     const V = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', H = 'float h1(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.55);}float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}\n';
-    this.U = { S: { value: null }, P: { value: null }, F: { value: null }, R: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, env: { value: 0 }, amb: { value: 0 }, kind: { value: 0 }, heat: { value: 0 }, rnd: { value: 0 }, gl: { value: new THREE.Vector3(1, 1, 1) }, gh: { value: new THREE.Vector3(1, 1, 1) }, gs: { value: 0 }, fin: { value: 0 }, puls: { value: 0 }, mv: { value: new THREE.Vector4(1, 0, 0, 0) } };
-    const M = f => new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: V, fragmentShader: 'precision highp float;varying vec2 u;uniform sampler2D S,P,F;uniform vec2 R;uniform float t,env,heat,rnd,amb,kind,fin,puls,gs;uniform vec3 gl,gh;uniform vec4 mv;\n' + H + f, depthTest: false, depthWrite: false, toneMapped: false });
+    this.U = { S: { value: null }, P: { value: null }, F: { value: null }, R: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, env: { value: 0 }, amb: { value: 0 }, kind: { value: 0 }, heat: { value: 0 }, rnd: { value: 0 }, gl: { value: new THREE.Vector3(1, 1, 1) }, gh: { value: new THREE.Vector3(1, 1, 1) }, gs: { value: 0 }, gg: { value: 1 }, fin: { value: 0 }, puls: { value: 0 }, mv: { value: new THREE.Vector4(1, 0, 0, 0) } };
+    const M = f => new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: V, fragmentShader: 'precision highp float;varying vec2 u;uniform sampler2D S,P,F;uniform vec2 R;uniform float t,env,heat,rnd,amb,kind,fin,puls,gs,gg;uniform vec3 gl,gh;uniform vec4 mv;\n' + H + f, depthTest: false, depthWrite: false, toneMapped: false });
     // what stays behind: bodies and machines during an echo, and fire. Skipped altogether when nothing is happening
     this.fb = M(`void main(){float ee=max(max(env*.8,amb*.4),fin*.92),as=R.x/R.y;vec2 c=u-.5;c.x*=as;float a=mv.y;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*c*mv.x+mv.zw;
 q+=vec2(sin(u.y*31.+t*1.9+rnd*9.),cos(u.x*27.-t*1.4))*.0022*ee;q.x/=as;
@@ -13,17 +13,17 @@ vec4 p=texture2D(P,q+.5),s=texture2D(S,u);float fog=smoothstep(.5,.85,s.r)*smoot
 vec3 k=mix(p.rgb,p.gbr,.035*ee);float al=max(0.,p.a*mix(.82,.975,ee)-.004),st=max(max(hull*max(max(env,fin),.6),fire*step(.86,s.a)*min(.4,amb*.5)),fog*fin*.85);gl_FragColor=vec4(mix(k,s.rgb,st),max(al,st));}`);
     this.co = M(`void main(){vec2 v=u;
 vec4 f=texture2D(F,u);float loc=smoothstep(.12,.7,f.a); // everything that breaks, breaks where a shot has been
-vec4 s=texture2D(S,v);float bl=floor(u.y*34.),k0=kind<.5?env:0.,k1=kind>.5&&kind<1.5?env:0.,k2=kind>1.5&&kind<2.5?env:0.;k0=max(k0,puls)*loc;k1=max(k1,puls*fin*.6)*loc;k2*=loc;v.x+=(h1(vec2(bl,floor(t*6.)))-.5)*step(.7,h1(vec2(bl+3.,floor(t*6.))))*.075*k1;s=texture2D(S,v);vec2 cd=(u-.5)*.004+vec2(.011,.002)*k0;vec3 c=vec3(texture2D(S,v+cd).r,s.g,texture2D(S,v-cd).b);
+vec4 s=texture2D(S,v);float bl=floor(u.y*34.),k0=kind<.5?env:0.,k1=kind>.5&&kind<1.5?env:0.,k2=kind>1.5&&kind<2.5?env:0.;k0=max(k0,puls)*loc;k1=max(k1,puls*fin*.6)*loc;k2*=loc;v.x+=(h1(vec2(bl,floor(t*6.)))-.5)*step(.7,h1(vec2(bl+3.,floor(t*6.))))*.075*k1;s=texture2D(S,v);vec2 cd=(u-.5)*.004+vec2(.011,.002)*k0;vec3 c=vec3(texture2D(S,v+cd).r,s.g,texture2D(S,v-cd).b);c=pow(max(c-.012,0.),vec3(gg));
 float l=lu(c),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),red=clamp((c.r-max(c.g,c.b))*2.2,0.,1.);
 vec3 iron=mix(mix(gl,gh,smoothstep(.02,.7,l))*pow(l,1.16)*1.08,c,gs);vec3 o=mix(iron,c*vec3(1.04,.94,.95),max(max(smoothstep(.16,.46,sa)*.92,red),smoothstep(.05,.16,c.r-c.g)*smoothstep(.45,.8,l)));o=mix(o,o*vec3(1.12,.62,.4),smoothstep(.04,.16,c.r-c.g)*smoothstep(.5,.85,c.r)*.75);o=mix(o,c*vec3(1.,1.04,.8),smoothstep(.12,.3,min(c.r,c.g)-c.b)*.9);
 float hn=step(.4,s.a)*step(s.a,.62),gn=step(s.a,.38);
 o=mix(o,clamp(vec3(pow(1.-l,1.5))*1.08+(c-l)*1.5,0.,1.),hn);o=mix(o,vec3(.93,.91,.86)*smoothstep(0.,.8,1.-l*1.35),gn);
 o=mix(o,vec3(lu(o)*.42)+vec3(red*.95,0.,0.),k2*.85);o=mix(o,clamp(vec3(1.04,1.,.95)-o*1.1,0.,1.),smoothstep(.25,.8,f.a)*smoothstep(.3,1.,fin)*.94);float clear=1.-step(.4,s.a)*step(s.a,.85);o=mix(o,abs(o-f.rgb*1.3),f.a*max(max(env,amb*.95),max(fin*.8,.5*step(.01,puls)))*clear);
-vec2 e=u-.5;float vg=dot(e,e);o*=1.-vg*(.75+heat*.5);o.r+=vg*heat*.12;o+=(h1(u*R+fract(t)*91.)-.5)*(.045+.03*heat);
-o=(o-.5)*1.1+.5;gl_FragColor=vec4(o,1.);}`);
+vec2 e=u-.5;float vg=dot(e,e);o*=1.-vg*(.45+heat*.45);o.r+=vg*heat*.12;o+=(h1(u*R+fract(t)*91.)-.5)*(.045+.03*heat);
+o=mix(o,(o-.5)*1.1+.5,smoothstep(0.,.35,lu(o)));gl_FragColor=vec4(o,1.);}`);
     this.sc = new THREE.Scene(); this.cm = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.co); this.q.frustumCulled = false; this.sc.add(this.q);
   },
-  look(k) { const U = this.U; U.gl.value.set(...k.lo); U.gh.value.set(...k.hi); U.gs.value = k.sat; },
+  look(k) { const U = this.U; U.gl.value.set(...k.lo); U.gh.value.set(...k.hi); U.gs.value = k.sat; U.gg.value = k.lift || .92; },
   size() {
     const v = R3.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, v.x | 0), h = Math.max(2, v.y | 0); if (this.w === w && this.h === h) return; this.w = w; this.h = h; this.rest = 0; for (const r of [this.s, this.a, this.b]) r?.dispose();
     const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, generateMipmaps: false }; this.s = R3.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(w, h, o) : new THREE.WebGLRenderTarget(w, h, o); if (this.s.samples) this.s.samples = 4; this.s.texture.encoding = THREE.sRGBEncoding;

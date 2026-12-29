@@ -1,6 +1,6 @@
 // Pages come fresh from the site. Scripts carry a version in their address, and music and pictures rarely change, so those are
 // downloaded once and kept. Solo play works without a connection.
-const A = 'salt-assets-e237ffe1', C = 'salt-meridian-3';
+const A = 'salt-assets-4a07e830', C = 'salt-meridian-3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(L => Promise.all(L.filter(k => k.startsWith('salt-') && k !== A && k !== C).map(k => caches.delete(k)))).then(() => clients.claim())));
 const keep = async (name, q, r) => { const c = await caches.open(name), u = new URL(q.url); if (u.searchParams.has('v')) for (const k of await c.keys()) if (new URL(k.url).pathname === u.pathname && k.url !== q.url) await c.delete(k); await c.put(q, r); };

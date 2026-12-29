@@ -1,4 +1,4 @@
-// Salt Meridian: what crosses over from one side's month into another's. Bosses, days that go wrong, and people nobody put in charge.
+// Salt Meridian: what crosses over from one side's war into another's. Bosses, days that go wrong, and people nobody put in charge.
 const JN = 0x141212, F9 = [0, 1.5708, 3.1416, 4.7124];
 if (typeof MODELS !== 'undefined' && typeof ring === 'function') Object.assign(MODELS, {
   eye: T => [[...ring(3, 1, (x, z) => [['b', .16, 1.7, .2, x * .5, 2.1, z * .5, C.dark, -z * .5, 0, x * .5], ['b', .12, 1.6, .14, x * 1.05, .78, z * 1.05, C.steel, z * .22, 0, -x * .22], ['s', .14, 1, 1, x * .9, 1.46, z * .9, T], ['h', .2, .1, .26, x * 1.2, .05, z * 1.2, C.conc2]]).flat(), ['s', .42, .8, 1, 0, 2.85, 0, C.hull], ...ring(6, .3, (x, z, i) => ['c', .02, 1 + i % 3 * .3, .02, x, 2.1, z, JN]), ['c', .3, .3, .36, 0, 2.5, 0, C.dark]],
@@ -13,7 +13,7 @@ if (typeof WHO !== 'undefined') Object.assign(WHO, { reyl: ['Commodore Reyl', 0]
 const VOICES = [
   ['k1', 120, 'marr', 'This is Ilse Marr, second furnace. My husband was on that post. I want to be in the front one.'],
   ['m2', 120, 'reyl', 'Reyl. I have nine aircraft with full bays and I am being asked to look at a clock.'],
-  ['t4', 110, 'wick', 'Clinic boat, middle crossing. I have six beds free. You do not have to say what side you are.'],
+  ['t4', 110, 'wick', 'I can hear children in the reeds. Keep the column moving. Keep it moving.'],
   ['m3', 420, 'marr', 'Which one of you lit it? Give me your name. I have a plate here and a hammer.'],
   ['k3', 170, 'sollen', 'Sollen, from the board. I need the time you were fired on, and who gave the order. Take your time.'],
   ['t5', 45, 'reyl', 'After the towers, keep going. Up the coast. There is nothing in the way after the towers.'],
@@ -28,25 +28,25 @@ const VOICES = [
   ['t7', 180, 'marr', 'I am on the wall with the night shift. Jon is two along from me. He has not turned round yet.'],
   ['d7', 60, 'sollen', 'Before you sign. Who are the two extra signatures for?'],
 ];
-// Days that do not end the way you were told. fell: you lose and the month goes on. cut: it stops. save: something arrives
+// Missions that do not end the way you were told. fell: you lose and the war goes on. cut: it stops. save: something arrives
 const FATE = {
   k4: { t: 'fell', say: ['stahl', 'They had our lamps, our paint and our numbers. I waved. I stood in the road and waved them in.'] },
   d5: { t: 'fell', say: ['quill', 'Three went up. The thick one is still on its shelf. They picked it up and carried it out, and they were all in step.'] },
   t5: { t: 'cut', say: ['rook', 'The recording stops there. All eleven of them stop there. The aircraft came back at six and the pilots were asleep.'] },
   m2: { t: 'save' }, d4: { t: 'save' },
 };
-// what an earlier day, won on another side, does to this one. [earlier day, what it changes, words on the brief]
+// what a mission won on another side does to this one. [that mission, what it changes, words on the brief]
 const CARRY = {
-  k3: ['m4', () => drop1(['tank'], 3), 'The Drift levelled Rook\'s laboratory yesterday. The Compact pulled tanks off the pass to look for him.'],
-  t5: ['m3', () => drop1(['tank'], 9), 'The canyon depots burned on day 11. The Union tanks at the towers have no fuel and were left behind.'],
-  k4: ['d1', () => { S.vars.wave = 60; }, 'The Drift still have the depot they took on day 4. They will be here sooner.'],
-  m5: ['t3', () => { S.P[1].cash += 1200; }, 'The Compact has held the basin wells since day 10. They are not short of anything.'],
-  t6: ['d5', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1200); }, 'Three of Bo\'s exchanges burned on day 22. The Union cannot pay for the pass.'],
-  k6: ['m4', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1000); }, 'Rook lost nine years of plates on day 14. He is doing this from memory.'],
-  d6: ['k6', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1000); }, 'The mirror came down two days ago. Dray has no light to see you by.'],
-  m6: ['t5', () => squad(1, ['gunship', 'gunship'], 58, 12), 'The Union towers went dark on day 16, so the Compact still has aircraft here.'],
-  t7: ['m5', () => { S.vars.nine = .75; }, 'The yard at Ironmouth has not been swept since day 21. Something in it was damaged and left where it stood.'],
-  d7: ['t7', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1500); }, 'Ironmouth fell on day 29. The Union is signing in a city it does not hold.'],
+  k3: ['m4', () => drop1(['tank'], 3), 'The Drift levelled Rook\'s laboratory last night. The Compact pulled tanks off the pass to look for him.'],
+  t5: ['m3', () => drop1(['tank'], 9), 'The canyon depots burned. The Union tanks at the towers have no fuel and were left behind.'],
+  k4: ['d1', () => { S.vars.wave = 60; }, 'The Drift still have the depot they took on the glass. They will be here sooner.'],
+  m5: ['t3', () => { S.P[1].cash += 1200; }, 'The Compact has held the basin wells. They are not short of anything.'],
+  t6: ['d5', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1200); }, 'Three of Bo\'s exchanges have burned. The Union cannot pay for the pass.'],
+  k6: ['m4', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1000); }, 'Rook lost nine years of plates in the canyon. He is doing this from memory.'],
+  d6: ['k6', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1000); }, 'The mirror on the ice was never put back up. Dray has no light to see you by.'],
+  m6: ['t5', () => squad(1, ['gunship', 'gunship'], 58, 12), 'The Union towers are dark, so the Compact still has aircraft here.'],
+  t7: ['m5', () => { S.vars.nine = .75; }, 'The yard at Ironmouth has not been swept since the Drift camp was broken. Something in it was damaged and left where it stood.'],
+  d7: ['t7', () => { S.P[1].cash = Math.max(500, S.P[1].cash - 1500); }, 'Ironmouth has fallen. The Union is signing in a city it does not hold.'],
 };
 const drop1 = (roles, n) => { for (const u of [...S.U]) if (n && u.p === 1 && roles.includes(UNITS[u.k].role)) { n--; S.U = S.U.filter(q => q !== u); byId.delete(u.id); } };
 const bossOf = id => Object.keys(BOSS).find(k => BOSS[k] === id), wonDay = id => typeof prog !== 'undefined' && !!prog[id], carried = id => CARRY[id] && wonDay(CARRY[id][0]) ? [CARRY[id][2]] : [], carryOver = id => { if (carried(id).length) CARRY[id][1](); };

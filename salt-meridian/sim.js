@@ -475,7 +475,7 @@ function lifter(u) {
   if ((S.t + u.id) % 10) return; const home = inBase(u.p, u.x, u.y);
   if (u.fl) { if (!home && u.cg?.length) { if (blocked(u.x, u.y, 0)) return; unload(u); EV.push({ e: 'out2', p: u.p, x: u.x, y: u.y }); } u.fl = 0; return; }
   if (!home || (u.cg?.length || 0) >= UNITS[u.k].cap) return; let room = UNITS[u.k].cap - (u.cg?.length || 0) - S.U.filter(v => v.o && v.o.t === 'g' && v.o.id === u.id).length; if (room < 1) return;
-  const L = S.U.filter(v => v.p === u.p && UNITS[v.k].c === 'inf' && UNITS[v.k].r && !v.o && !v.tg && !v.gd && hyp(v.x - u.x, v.y - u.y) < 16).sort((a, b) => hyp(a.x - u.x, a.y - u.y) - hyp(b.x - u.x, b.y - u.y) || a.id - b.id); for (const v of L.slice(0, room)) v.o = { t: 'g', id: u.id, au: 1 };
+  const L = S.U.filter(v => v.p === u.p && UNITS[v.k].c === 'inf' && UNITS[v.k].r && !v.o && !v.tg && !v.gd && hyp(v.x - u.x, v.y - u.y) < 16 && !(UNITS[v.k].role === 'rifle' && (S.sv || []).some(w => hyp(w[0] - v.x, w[1] - v.y) < 11))).sort((a, b) => hyp(a.x - u.x, a.y - u.y) - hyp(b.x - u.x, b.y - u.y) || a.id - b.id); for (const v of L.slice(0, room)) v.o = { t: 'g', id: u.id, au: 1 };
 }
 function hide() { // who is hidden right now, and who is close enough to spot them
   for (const u of S.U) { const d = UNITS[u.k]; let h = (d.st || d.sta && u.x === u.px && u.y === u.py || u.ck > S.t) && S.t - (u.fs ?? -99) > 60;

@@ -371,7 +371,7 @@ function boot(hot) {
   store.open(); readSet();
   if (!window.THREE) { $('ld').textContent = 'The 3D library did not load. Check your connection and reload.'; return; }
   try { initView(cv); } catch (e) { $('ld').textContent = 'This browser cannot draw 3D (WebGL is off). Try Chrome or Safari on a recent phone.'; return; }
-  quality(); if (hot?.r && restore({ d: hot.r })) pause(); else { startDemo(); if (window.INVITE) NET.click('mp'); else show('home'); }
+  quality(); if (hot?.r && restore({ d: hot.r })) pause(); else { startDemo(); if (window.INVITE) NET.invited(); else show('home'); }
   window.claude?.hot?.snapshot?.(() => playing && !S.over ? { r: pack() } : {});
   requestAnimationFrame(frame);
 }

@@ -1,0 +1,16 @@
+// Salt Meridian: the lie of the land. One function, said twice: once to the graphics card, once here for taps and labels.
+// Everything on the map is lifted by it, so roads, walls and wrecks follow the ground. It never changes the rules.
+// shape: 0 rolling, 1 dunes leaning with the wind, 2 a bowl, 3 steps. [height, how tight, shape]
+const LIE = { flats: [1.25, .42, 1], causeway: [.22, .2, 0], canyon: [1.7, .5, 1], oldtown: [.6, .11, 0], basin: [1.5, .3, 2], glass: [1.9, .34, 2], spires: [.95, .24, 0], crossing: [.26, .26, 0], terraces: [.5, .3, 3], pass: [1.35, .19, 0], icebed: [.85, .3, 0], capital: [.3, .1, 0] };
+const HILL = `uniform vec4 hil;
+float hill(vec2 p){if(hil.x<=0.)return 0.;float f=hil.y,n=sin(p.x*f+1.3)*cos(p.y*f*.83+.4)+.5*sin((p.x+p.y)*f*1.63+2.1),h;
+if(hil.z<.5)h=n*.4+.6;else if(hil.z<1.5){float s=p.x*.9+p.y*.42+2.2*sin(p.y*f*.45)+1.1*sin(p.x*f*.3),q=fract(s*f*.16);h=smoothstep(0.,.74,q)*(1.-smoothstep(.74,1.,q))*(.62+.3*n);}
+else if(hil.z<2.5){vec2 d=(p-hil.w*.5)/(hil.w*.5);h=min(1.5,dot(d,d)*1.05)+.09*n;}else{float w=abs(p.x-p.y)/hil.w*6.;h=floor(w)+smoothstep(.72,1.,fract(w))+.08*n;}return h*hil.x;}`;
+uni.hil = { value: new THREE.Vector4(0, 0, 0, 72) };
+{ const C3 = THREE.ShaderChunk, HW = 'vec4 hW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhW=instanceMatrix*hW;\n#endif\nif(hil.x>0.)hW.y+=hill((modelMatrix*hW).xz)/modelMatrix[1][1];'; C3.common += '\n#ifndef HILLS\n#define HILLS\n' + HILL + '\n#endif\n';
+  C3.project_vertex = HW + '\nvec4 mvPosition=modelViewMatrix*hW;\ngl_Position=projectionMatrix*mvPosition;'; C3.worldpos_vertex = C3.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition;\n\tworldPosition.y += hill(worldPosition.xz);');
+  C3.defaultnormal_vertex = C3.defaultnormal_vertex.replace('transformedNormal = normalMatrix * transformedNormal;', 'transformedNormal = normalMatrix * transformedNormal;\nif(hil.x>0.){vec4 hN=vec4(position,1.);\n#ifdef USE_INSTANCING\nhN=instanceMatrix*hN;\n#endif\nhN=modelMatrix*hN;float h0=hill(hN.xz);transformedNormal=normalize(transformedNormal)+mat3(viewMatrix)*vec3(h0-hill(hN.xz+vec2(.35,0.)),0.,h0-hill(hN.xz+vec2(0.,.35)))*2.4;}');
+  THREE.Material.prototype.onBeforeCompile = s => { if (s.uniforms) s.uniforms.hil = uni.hil; }; }
+const sm = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, fr0 = v => v - Math.floor(v);
+function hillAt(x, y) { const { x: A, y: f, z: t, w: N1 } = uni.hil.value; if (A <= 0) return 0; const n = Math.sin(x * f + 1.3) * Math.cos(y * f * .83 + .4) + .5 * Math.sin((x + y) * f * 1.63 + 2.1); let h; if (t < .5) h = n * .4 + .6; else if (t < 1.5) { const q = fr0((x * .9 + y * .42 + 2.2 * Math.sin(y * f * .45) + 1.1 * Math.sin(x * f * .3)) * f * .16); h = sm(0, .74, q) * (1 - sm(.74, 1, q)) * (.62 + .3 * n); } else if (t < 2.5) { const a = (x - N1 / 2) / (N1 / 2), b = (y - N1 / 2) / (N1 / 2); h = Math.min(1.5, (a * a + b * b) * 1.05) + .09 * n; } else { const w = Math.abs(x - y) / N1 * 6; h = Math.floor(w) + sm(.72, 1, fr0(w)) + .08 * n; } return h * A; }
+const lieOf = id => { const L = LIE[id] || [0, 0, 0]; uni.hil.value.set(L[0], L[1], L[2], N); };

@@ -24,7 +24,7 @@ const LOOK = {
   // white, bright and dead still, with the frames for a mirror nobody finished
   icebed: { pal: [0xa8c4d0, 0x789cae, 0x9ab4c0, [0x486470, 0x6c8c9c, 0xa8c8d4, 0x304650], 0x5a7c8c, 0x0a3046, 0x7a98a4, 0x5a6c70], crack: .7, pat: 6, gloss: .55, sky: 'day', tint: 0xb8d4e8, lo: [.44, .74, .95], hi: [.84, .96, 1.06], sat: .4, lots: .1, bush: 0x5a6a6c, air: ['snow', 120, 0xffffff, 3, [.4, -.5, .1]], props: [['mirror', 12, 'rock', 1.1, .4], ['boat', 5, 'rock', 1.4, .4], ['cairn', 20, 'flat', .6, .3], ['mirror', 10, 'edge', .7, .3]] },
   // Ironmouth: parade-ground slabs, headless ministers, chimneys that never went out
-  capital: { pal: [0x74747a, 0x4a4a50, 0x3e3c40, [0x181618, 0x2a282c, 0x46444a, 0x100e10], 0x302c2e, 0x0c0a0a, 0x3a383c, 0x302e2a], crack: 0, pat: 3, sky: 'day', tint: 0xd8dce4, lo: [.82, .5, .48], hi: [.98, .98, 1.02], sat: .2, lots: .15, bush: 0x2a2018, air: ['ember', 90, 0xff7a3a, 3, [.9, .5, .3]], props: [['chimney', 40, 'rock', 1, .5], ['statue', 30, 'flat', .8, .1], ['lamp', 20, 'flat', .9, .1]] },
+  capital: { pal: [0x74747a, 0x4a4a50, 0x3e3c40, [0x181618, 0x2a282c, 0x46444a, 0x100e10], 0x302c2e, 0x0c0a0a, 0x3a383c, 0x302e2a], crack: 0, pat: 3, sky: 'day', tint: 0xf4f0ee, lo: [1.15, .95, .92], hi: [.98, .98, 1.02], sat: .2, lots: .15, bush: 0x2a2018, air: ['ember', 90, 0xff7a3a, 3, [.9, .5, .3]], props: [['chimney', 40, 'rock', 1, .5], ['statue', 30, 'flat', .8, .1], ['lamp', 20, 'flat', .9, .1]] },
 };
 const lookOf = id => LOOK[id] || LOOK.flats, PATN = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 };
 // things left lying about. Only for looks: nothing here blocks a road or a shot

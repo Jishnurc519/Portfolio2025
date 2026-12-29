@@ -112,7 +112,7 @@ function freeNear(x, y, used, H) {
 function newBattle(o) { Object.assign(FIGHT, { next: 0, at: -1, dead: [] }); // {map, seed, players:[{f,ai,team}], diff, mission}
   EV = []; genMap(o.map, 1);
   S = { v: 3, t: 0, rs: o.seed || 7, seed: (o.seed || 7) % 1000, map: o.map, diff: o.diff ?? 1, mission: o.mission || '', nid: 1, P: [], U: [], B: [], R: [], J: [], E: [], vars: {}, sunk: [], wk: {}, lo: null, over: 0, kills: 0, lost: 0, exp: '' };
-  [...o.players, { f: 0, team: 9, nt: 1, cash: 0 }].forEach((p, i) => S.P.push({ f: p.f, c: p.c ?? -1, nt: p.nt || 0, ai: p.ai || 0, team: p.team ?? i, cash: (p.cash ?? 5000) + (COMMANDERS[p.c]?.cash || 0), pg: 0, pu: 0, xp: 0, stars: 0, spent: 0, pw: {}, up: {}, sb: 0, A: { next: 0, size: 0, atk: 0, alarm: null } }));
+  [...o.players, { f: 0, team: 9, nt: 1, cash: 0 }].forEach((p, i) => S.P.push({ f: p.f, bs: p.bs || [], c: p.c ?? -1, nt: p.nt || 0, ai: p.ai || 0, team: p.team ?? i, cash: (p.cash ?? 5000) + (COMMANDERS[p.c]?.cash || 0), pg: 0, pu: 0, xp: 0, stars: 0, spent: 0, pw: {}, up: {}, sb: 0, A: { next: 0, size: 0, atk: 0, alarm: null } }));
   if (o.vary) S.lo = makeLayout(o.map, o.seed || 7);
   derive();
   const g = genMap(S.map, S.seed);
@@ -177,6 +177,7 @@ const guard = k => !!BUILDS[k]?.guard, allowed = k => { const B = S.vars.ban || 
 function buildState(p, k) {
   const d = DP(p)[k];
   if (!allowed(k)) return 'Not in this mission';
+  if (d.old) return 'Not built any more';
   if (d.only !== undefined && d.only !== S.P[p].f) return 'Not for this side';
   if (k === 'super' && S.B.some(b => b.p === p && b.k === k)) return 'One at a time';
   if (d.need && !has(p, d.need)) return 'Needs ' + BUILDS[d.need].n;
@@ -205,6 +206,7 @@ function trainState(p, k) {
   const d = DP(p)[k];
   if (!allowed(k) || !allowed(d.from) || !allowed(d.role)) return 'Not in this mission';
   if (d.only !== undefined && d.only !== S.P[p].f) return 'Not yours';
+  if (d.boss && !S.P[p].bs?.includes(k)) return 'Beat it in the campaign'; if (d.boss && (S.U.some(u => u.p === p && UNITS[u.k].boss) || S.B.some(b => b.p === p && b.q.some(q => UNITS[q.k]?.boss)))) return 'One at a time';
   if (!has(p, d.from)) return 'Needs ' + BUILDS[d.from].n;
   if (d.lab && !has(p, 'lab')) return 'Needs Laboratory';
   if (cap(p) + S.B.reduce((n, b) => n + (b.p === p ? b.q.length : 0), 0) >= CAP) return 'Army full';
@@ -407,7 +409,7 @@ function tick0() {
     if ((b.k === 'battery' && !S.P[b.p].nt || guard(b.k) && d.r && (!d.pw || !low)) && !(b.em > S.t)) { b.cd--; if (!b.ta) b.ta = .01; if ((S.t + b.id) % 8 === 0 && !valid(b, d)) b.tg = acquire(b, d, d.r); const t = valid(b, d); if (t) edge(b, t) > d.r || d.min && edge(b, t) < d.min ? b.tg = 0 : shootAt(b, d, t); }
     if (d.guard && S.t % 20 === 0 && b.hp < d.hp && S.t - (b.ht ?? -999) > 160) b.hp = Math.min(d.hp, b.hp + d.hp * .02); // left alone, a defence puts itself back together
     if (d.crew && S.t % 10 === 0) { b.cg ||= []; if (b.cg.length < d.crew.length && S.t >= (b.nx || 0)) { const have = b.cg.map(u => UNITS[u.k].role), want = d.crew.find((r, i) => d.crew.slice(0, i + 1).filter(q => q === r).length > have.filter(q => q === r).length), k = ROLE[S.P[b.p].f][want], u = { id: S.nid++, k, p: b.p, x: cx(b), y: cy(b), px: cx(b), py: cy(b), a: 0, ta: 0, hp: 0, cd: 0, o: null, tg: 0, xp: 0, rk: 0, ax: 0, ay: 0, st: 0 }; u.hp = def(u).hp; b.cg.push(u); b.nx = S.t + (b.full ? 120 : 20); if (b.cg.length === d.crew.length) b.full = 1; } else if (b.full && b.cg.length === d.crew.length) b.nx = S.t + 120; } // it brings its own crew, and sends for another when one falls
-    if (b.k === 'patch' && !low && !(b.em > S.t) && S.t % 10 === 0) for (const L of [S.B, S.U]) for (const e of L) if (e.p === b.p && e !== b && (L === S.U ? def(e).c === 'veh' : e.c >= 1) && hyp(cx(e) - cx(b), cy(e) - cy(b)) < d.reach + (L === S.B ? BUILDS[e.k].s / 2 : 0)) e.hp = Math.min(def(e).hp, e.hp + def(e).hp * (L === S.B ? .007 : .011));
+    if (BUILDS[b.k].reach && !low && !(b.em > S.t) && S.t % 10 === 0) for (const L of [S.B, S.U]) for (const e of L) if (e.p === b.p && e !== b && (L === S.U ? def(e).c === 'veh' : e.c >= 1) && hyp(cx(e) - cx(b), cy(e) - cy(b)) < d.reach + (L === S.B ? BUILDS[e.k].s / 2 : 0)) e.hp = Math.min(def(e).hp, e.hp + def(e).hp * (L === S.B ? .007 : .011));
     if ((b.k === 'barracks' || b.k === 'factory') && S.t % 10 === 0) for (const u of S.U) if (u.p === b.p && (UNITS[u.k].c === 'inf') === (b.k === 'barracks') && hyp(u.x - cx(b), u.y - cy(b)) < 4.5) u.hp = Math.min(def(u).hp, u.hp + def(u).hp * .015);
   }
   // units
@@ -514,7 +516,7 @@ function sight() {
 }
 
 // ---------- computer commander ----------
-const PLAN = [['gen',1],['depot',1],['barracks',1],['factory',1],['gen',2],['turret',1],['depot',2],['turret',2],['lab',1],['gen',3],['own',1],['pad',1],['aatower',1],['factory',2],['turret',3],['gen',5],['super',1],['gunpit',1],['patch',1],['own',3],['aatower',2],['barracks',2],['market',1],['turret',6],['gen',8],['market',2]];
+const PLAN = [['gen',1],['depot',1],['barracks',1],['factory',1],['gen',2],['turret',1],['depot',2],['turret',2],['lab',1],['gen',3],['own',1],['pad',1],['factory',2],['turret',3],['gen',5],['super',1],['gunpit',1],['own',3],['barracks',2],['market',1],['turret',6],['gen',8],['market',2]];
 function spot(p, k) {
   const s = BUILDS[k].s, h = S.B.find(b => b.p === p && b.k === 'hq') || S.B.find(b => b.p === p); if (!h) return null;
   let ox = cx(h), oy = cy(h);

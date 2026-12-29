@@ -5,7 +5,7 @@ const secs = () => S.t / TPS;
 function setB(p, k, x, y) { // nearest clear ground for a scripted building
   const s = BUILDS[k].s; for (let r = 0; r < 12; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const X = (x | 0) + i, Y = (y | 0) + j; let ok = true; for (let b = 0; b < s && ok; b++) for (let a = 0; a < s; a++) if (blocked(X + a, Y + b)) { ok = false; break; } if (ok) return addB(p, k, X, Y, 1); } return addB(p, k, x | 0, y | 0, 1); }
 const outpost = (p, list) => list.map(([k, x, y]) => { if (k in BUILDS) return setB(p, k, x, y); const u = addU(p, k, x, y); u.gd = 1; return u; });
-const squad = (p, ks, x, y) => ks.map(k => addU(p, k, x + rnd() * 4 - 2, y + rnd() * 4 - 2));
+const squad = (p, ks, x, y) => ks.map(k => { let a = x + rnd() * 4 - 2, b = y + rnd() * 4 - 2; if (blocked(a, b, UNITS[k]?.hov)) [a, b] = freeNear(a, b); return addU(p, k, a, b); });
 const many = (k, n) => Array(n).fill(k);
 const E = (x, y) => [N - 1 - x, N - 1 - y];
 const lostBase = () => !standing(0) ? -1 : 0;
@@ -183,7 +183,7 @@ function chatter(M) { // radio lines, scripted events and attack waves
     let to = W.to; if (!to) { const t = (V.esc || []).map(get).find(Boolean) || S.B.find(b => b.p === 0) || S.U.find(u => u.p === 0); to = t ? [cx(t), cy(t)] : [N / 2, N / 2]; } order(L, 'am', ...to); V.wave = secs() + W.every; EV.push({ e: 'wave', p: 1 }); }
 }
 function startMission(m, diff, seed) {
-  newBattle({ map: m.map, seed: 40 + MISSIONS.indexOf(m) * 13, diff, mission: m.id, players: [{ f: m.f, base: m.nobase ? 0 : 1 }, ...m.e.map((f, i) => ({ f, c: i ? -1 : m.ec ?? -1, ai: m.ai, team: 1, base: m.bare ? 0 : 1 }))] });
+  newBattle({ map: m.map, vary: ['k4', 't7', 'd7'].includes(m.id) ? 1 : 0, seed: 40 + MISSIONS.indexOf(m) * 13, diff, mission: m.id, players: [{ f: m.f, base: m.nobase ? 0 : 1 }, ...m.e.map((f, i) => ({ f, c: i ? -1 : m.ec ?? -1, ai: m.ai, team: 1, base: m.bare ? 0 : 1 })), ...(m.extra || [])] });
   if (m.ban) S.vars.ban = m.ban; if (m.nobase || m.kind === 'escort' || m.kind === 'reach') S.vars.noChores = 1;
   m.setup(); if (+m.id.slice(1) >= 4) { let i = 0; for (const b of S.B) if (b.p && b.k === 'turret' && !S.P[b.p].nt && ++i % 3 === 0) { b.k = ['mirror', 'vent', 'nest'][S.P[b.p].f]; b.hp = def(b).hp; b.sn = 0; } } // later missions meet each side's own defences
   stirMission(seed || 1 + (Math.random() * 99999 | 0)); power(); sight();

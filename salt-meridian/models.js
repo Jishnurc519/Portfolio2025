@@ -131,7 +131,7 @@ const TRIM = [
 const PAINT = [0x2c3540, 0x2a2220, 0x2e2737, 0x4a4643]; // each side's service colour; the bright team colour stays on markings
 function blend(a, b, t) { const f = s => Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t); return f(16) << 16 | f(8) << 8 | f(0); }
 function dressUp(k, f, parts, first, T) {
-  const blg = k in BUILDS, base = blend(PAINT[f], T, blg ? .5 : .5), out = []; let seed = k.length * 7 + f; const rn = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
+  const blg = k in BUILDS || k.startsWith('block_'), base = blend(PAINT[f], T, blg ? .5 : .5), out = []; let seed = k.length * 7 + f; const rn = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
   parts.forEach((p, i) => { const [s, a, b, c, x, y, z, co, rx, ry, rz] = p; if (co !== T) { out.push(p); return; }
     const small = Math.max(a, b, c || 0) < .34; out.push([s, a, b, c, x, y, z, small ? T : base, rx, ry, rz]); if (small || rx || ry || rz) return;
     if (s === 'b' && a > .3 && c > .2) { out.push(['b', Math.min(.16, a * .16), b * .9, c * 1.012, x - a * .22, y + b * .056, z, T]); if (blg && b > .3) for (let j = 0; j < Math.floor(a / .28); j++) out.push(['b', .13, .1, .02, x - a / 2 + .2 + j * .28, y + b * .12, z + c / 2 + .004, rn() < .55 ? C.lamp : C.glass]); }
@@ -143,7 +143,7 @@ function dressUp(k, f, parts, first, T) {
       out.push(['b', .14, .1, c * .36, x - a * .46, up - .03, -c * .16, C.cloth], ['c', .045, .22, .045, x - a * .47, up - .04, c * .22, C.dark, X9], ['c', .008, .62, .012, x - a * .4, up + .28, c * .3, C.track, 0, 0, .12], ['b', .16, .025, .14, x + a * .16, up - .005, c * .1, C.dark], ['b', .2, .012, .1, x - a * .3, up + .002, -c * .02, C.dark]); }
     if (H && !first && d && d.c === 'veh') { const [, a, b, c, x, y] = H, up = y + b / 2; out.push(['c', .075, .035, .085, x - a * .12, up + .01, c * .16, C.dark], ['c', .055, .02, .055, x - a * .12, up + .035, c * .16, C.steel], ['b', .05, .06, .05, x + a * .2, up + .02, -c * .18, C.glass], ['b', .1, .1, c * .7, x - a * .52, y, 0, C.cloth], ['c', .007, .5, .01, x - a * .3, up + .24, -c * .22, C.track, 0, 0, .15]); }
     if (d && d.c === 'air' && first) out.push(['s', .03, 1, 1, -.1, .22, 0, C.red], ['b', .02, .03, .03, .2, 0, .34, C.lamp]);
-  } else if (first && !BUILDS[k].civ && BUILDS[k].s > 1) { // roof units, vents and pipes on anything flat and big enough
+  } else if (first && BUILDS[k] && !BUILDS[k].civ && BUILDS[k].s > 1) { // roof units, vents and pipes on anything flat and big enough
     for (const p of parts) if (p[0] === 'b' && p[1] > .45 && p[3] > .4 && p[2] > .25 && !p[8] && !p[10]) { const [, a, b, c, x, y, z] = p, t = y + b / 2; if (parts.some(q => q !== p && Math.abs(q[4] - x) < a / 2 && Math.abs(q[6] - z) < c / 2 && q[5] > t)) continue; out.push(['b', .17, .1, .15, x - a * .2, t + .05, z - c * .2, C.steel], ['c', .05, .02, .05, x - a * .2, t + .11, z - c * .2, C.dark], ['c', .035, .16, .035, x + a * .28, t + .08, z + c * .22, C.steel], ['b', a * .5, .03, .03, x, t + .015, z + c * .3, C.steel]); }
   }
   return out;

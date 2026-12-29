@@ -72,6 +72,13 @@ unit('wasp', 2, 'gunship', 'Wasp', 'Light, cheap gunship', { cost: 800, hp: 190,
 unit('nightjar', 2, 'bomber', 'Nightjar', 'Hidden raider bomber', { st: 1, dmg: 130, hp: 220, cost: 1550 }, ['Nightjar. Lights off.', 'They will hear it after.', 'Quiet wings.']);
 unit('swift', 2, 'lift', 'Swift lift', 'Fast flight for eight squads', { spd: 4.8, hp: 260 }, ['Swift lift, feet inside.', 'Wheels never touch.', 'Jump when I say.']);
 UNITS.hauler = { n: 'Hauler', cost: 420, t: 8, hp: 320, spd: 2.2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'depot', role: 'hauler', d: 'Brings lithium home', say: ['Tank is empty. Pointing at a bed.', 'Salt in, salt out.', 'Is somebody shooting? Is that shooting?'] };
+// The four that nobody ordered. You meet them in the war. Beat one and you may field it
+const BOSS = { eye: 'k6', nine: 't7', ferry: 'm5', bell: 'd7' };
+const boss = (k, n, d, o, say) => { UNITS[k] = { cost: 5200, t: 55, c: 'veh', from: 'factory', lab: 1, boss: 1, hov: 1, role: 'boss', sight: 10, det: 6, n, d, say, ...o }; };
+boss('eye', 'The Eye', 'Walks on three legs. Burns a line through whatever it looks at', { hp: 4600, spd: 1.2, r: 9.5, dmg: 190, cd: 3, w: 'beam', splash: .8 }, ['It has turned round.', 'It is looking.', 'Do not stand in front of it.']);
+boss('nine', 'Number Nine', 'A furnace that got up. Slow, and very hard to put out', { hp: 7200, spd: .85, r: 6.8, dmg: 120, cd: 1.8, w: 'gun', splash: 1.4 }, ['Nine is walking.', 'It is still lit.', 'Mind the door.']);
+boss('ferry', 'The Late Ferry', 'A boat on legs. Ten rockets at a time', { hp: 4400, spd: 2, r: 9, dmg: 26, cd: 3.6, salvo: 10, w: 'at', splash: .9 }, ['Bell, twice.', 'Casting off.', 'All aboard, it says.']);
+boss('bell', 'Low Water', 'It knocks every four seconds. Everything near the knock breaks', { hp: 8200, spd: 1, r: 8.5, dmg: 150, cd: 4, w: 'art', splash: 2.6, cost: 6500 }, ['...', '...', '...']);
 UNITS.truck = { n: 'Relief truck', cost: 300, t: 9, hp: 420, spd: 2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'none', role: 'truck', only: -1, d: 'Keep it alive', say: ['Relief column. Please stay close.', 'We are not armoured, you know.', 'Following you.'] };
 
 const BUILDS = {
@@ -80,13 +87,12 @@ const BUILDS = {
   depot:   { n: 'Depot', cost: 900, t: 13, hp: 1100, s: 3, pw: -1, need: 'gen', d: 'Comes with a hauler' },
   barracks:{ n: 'Barracks', cost: 450, t: 9, hp: 850, s: 2, pw: -1, need: 'gen', d: 'Infantry, heals nearby' },
   turret:  { n: 'Turret', cost: 550, t: 9, hp: 1500, s: 1, pw: -1, need: 'barracks', guard: 1, r: 8.4, dmg: 50, cd: .9, w: 'tur', det: 6.5, d: 'Hits ground and air, needs power' },
-  aatower: { n: 'Air tower', cost: 600, t: 9, hp: 1250, s: 1, pw: -1, need: 'barracks', guard: 1, r: 10.4, dmg: 38, cd: .7, w: 'flak', det: 6, d: 'Clears the sky, needs power' },
+  aatower: { n: 'Air tower', cost: 600, t: 9, hp: 1250, s: 1, pw: -1, need: 'barracks', guard: 1, old: 1, r: 10.4, dmg: 38, cd: .7, w: 'flak', det: 6, d: 'Clears the sky, needs power' },
   bunker:  { n: 'Bunker', cost: 750, t: 9, hp: 2900, s: 2, pw: 0, need: 'barracks', guard: 1, crew: ['rocket', 'rifle', 'rocket', 'rifle'], det: 4, d: 'Comes with four squads who shoot out from cover' },
   mirror:  { n: 'Mirror post', only: 0, cost: 900, t: 12, hp: 1300, s: 1, pw: -2, need: 'factory', guard: 1, r: 10.6, dmg: 150, cd: 2, w: 'beam', det: 5, d: 'Long beam that cuts armour, needs power' },
   vent:    { n: 'Furnace vent', only: 1, cost: 650, t: 10, hp: 2800, s: 1, pw: -1, need: 'factory', guard: 1, r: 6.4, area: 1.7, dmg: 17, cd: .25, w: 'fire', det: 4, d: 'Short, wide fire that stops a rush, needs power' },
   nest:    { n: 'Buried nest', only: 2, cost: 650, t: 10, hp: 1200, s: 1, pw: 0, need: 'factory', guard: 1, st: 1, r: 9.4, dmg: 46, salvo: 3, cd: 2.2, w: 'at', det: 5, d: 'Rockets nobody sees until they fire' },
   gunpit:  { n: 'Gun pit', cost: 1100, t: 15, hp: 1500, s: 2, pw: -2, need: 'factory', guard: 1, r: 14.5, min: 4, dmg: 150, splash: 2.2, cd: 3.2, w: 'art', d: 'Shells the ground from far away, needs power' },
-  patch:   { n: 'Patch post', cost: 700, t: 10, hp: 1100, s: 1, pw: -1, need: 'factory', guard: 1, reach: 6.5, d: 'Mends buildings and vehicles around it, needs power' },
   factory: { n: 'Factory', cost: 1100, t: 16, hp: 1400, s: 3, pw: -2, need: 'depot', d: 'Vehicles, repairs nearby' },
   pad:     { n: 'Airpad', cost: 1000, t: 14, hp: 900, s: 3, pw: -2, need: 'factory', d: 'Aircraft' },
   lab:     { n: 'Laboratory', cost: 1300, t: 18, hp: 900, s: 2, pw: -2, need: 'factory', d: 'Heavy units, upgrades' },
@@ -102,10 +108,10 @@ const BUILDS = {
   clinic:  { n: 'Clinic', cost: 700, t: 1, hp: 800, s: 2, pw: 0, civ: 1, own: 1, d: 'Capture it and all your infantry slowly heal' },
 };
 // One order raises a whole platoon. How many figures or machines each role shows, and how far apart they stand
-const PLATOON = { rifle: 5, rocket: 5, eng: 2, spec: 3, scout: 4, apc: 3, tank: 4, flak: 3, support: 3, howitzer: 3, heavy: 2, gunship: 4, bomber: 3, lift: 2, hauler: 1, truck: 1 };
+const PLATOON = { rifle: 5, rocket: 5, eng: 2, spec: 3, scout: 4, apc: 3, tank: 4, flak: 3, support: 3, howitzer: 3, heavy: 2, gunship: 4, bomber: 3, lift: 2, hauler: 1, truck: 1, boss: 1 };
 const FIGURES = { rifle: 3, rocket: 2, eng: 2, spec: 2, stoker: 4, sapper: 2, marksman: 1 }; // men in one infantry model
 const headcount = k => { const u = UNITS[k], n = PLATOON[u.role] || 1; return u.c === 'inf' ? n * (FIGURES[k] || FIGURES[u.role] || 1) : n; };
-const FOOT = { rifle: .8, rocket: .8, eng: .5, spec: .65, scout: .95, apc: .95, tank: 1, flak: .95, support: .95, howitzer: .95, heavy: .95, gunship: 1.1, bomber: 1.2, lift: 1, hauler: .5, truck: .5 };
+const FOOT = { rifle: .8, rocket: .8, eng: .5, spec: .65, scout: .95, apc: .95, tank: 1, flak: .95, support: .95, howitzer: .95, heavy: .95, gunship: 1.1, bomber: 1.2, lift: 1, hauler: .5, truck: .5, boss: 1.7 };
 const REACH = 17; // haulers only work beds this close to one of your Commands
 const SUPER = [
   { n: 'Zenith mirror', d: 'Sunlight, focused. Draws a burning line across the target', lines: 'Zenith mirror' },
@@ -192,7 +198,7 @@ const MAPS = {
   flats:  { n: 'Open flats', d: 'Hard, level ground from edge to edge. Nowhere to hide, so the tanks decide it.', rocks: [[26,20,4,3],[34,33,3,5],[12,34,4,2],[50,12,3,4],[44,24,2,2]], pools: [[22,46,4,3]], fields: [[17,58],[6,48],[30,60],[24,30],[8,20]], start: [9,62], civ: [['well',28,42],['block',20,32]] },
   causeway:{ n: 'Causeway', d: 'A drowned plain with three roads across it. Whoever holds the middle island holds the war.', rocks: [[14,38,3,3],[45,8,3,3],[30,14,2,3]], pools: [[22,24,7,6],[33,40,6,5],[8,28,4,3]], fields: [[18,58],[5,50],[30,62],[14,14],[35,29]], start: [9,62], civ: [['well',24,34],['mast',36,46]] },
   canyon: { n: 'Red canyon', d: 'A wall of red rock, split by one winding gorge and two slots barely a truck wide.', rocks: [[20,44,8,2],[30,52,2,5],[8,36,5,2],[32,30,6,2],[14,22,3,5],[48,20,5,2]], pools: [[40,10,3,2]], fields: [[18,60],[5,50],[34,63],[22,34],[6,14]], start: [9,62], civ: [['clinic',25,38]] },
-  oldtown:{ n: 'Old town', d: 'Streets, corners and empty flats. Infantry in the windows beat armour in the road.', size: 84, bio: 'ash', rocks: [[20,30,3,4],[52,14,4,2]], pools: [[14,46,3,2]], fields: [[20,70],[6,58],[36,74],[30,30],[10,24]], start: [10,73], civ: [['block',34,42],['block',38,42],['block',34,47],['block',38,50],['block',28,52],['block',24,40],['clinic',30,46],['mast',41,38]] },
+  oldtown:{ n: 'Old town', d: 'Streets, corners and empty flats. Infantry in the windows beat armour in the road.', size: 84, bio: 'ash', rocks: [[20,30,3,4],[52,14,4,2]], pools: [[14,46,3,2]], fields: [[20,70],[6,58],[36,74],[30,30],[10,24]], start: [10,73], civ: [['block',34,42],['block',38,42],['block',34,47],['block',38,50],['block',28,52],['block',24,40],['block',36,40],['block',36,44],['block',38,47],['block',40,50],['block',30,52],['block',28,54],['block',22,42],['block',24,46],['clinic',30,46],['mast',41,38]] },
   basin:  { n: 'Broken basin', d: 'A great crater with four ways in. The richest beds are on the floor, and the floor is thin.', size: 84, bio: 'dune', rocks: [[42,20,3,8],[24,48,7,2],[14,38,3,3],[60,34,3,2]], pools: [], fields: [[20,72],[6,58],[36,76],[30,34],[8,22],[42,42]], start: [10,73], civ: [['well',22,56],['well',34,54],['block',37,37]] },
   glass:  { n: 'Glass field', d: 'Something very hot landed here. The ground is glass around the crater, and it cracks under tracks.', size: 84, bio: 'ash', rocks: [[30,22,2,2],[24,34,2,3],[36,48,3,2],[16,46,2,2],[48,28,2,2],[56,12,3,2]], pools: [[38,34,4,3]], fields: [[20,71],[7,58],[37,75],[28,42],[10,26]], start: [10,73], civ: [['well',26,58],['clinic',18,36]] },
   spires: { n: 'The spires', d: 'A forest of stone needles. No straight lines, short sight, and ambushes everywhere.', size: 90, bio: 'dune', rocks: [[20,50,2,2],[26,42,2,3],[34,52,2,2],[40,40,3,2],[14,34,3,2],[30,28,2,2],[48,22,2,4],[60,16,2,2],[36,64,2,2],[24,20,3,2]], pools: [], fields: [[21,78],[7,64],[40,82],[32,36],[10,24]], start: [10,79], civ: [['mast',30,56],['block',22,34],['well',44,60]] },
@@ -200,5 +206,5 @@ const MAPS = {
   terraces:{ n: 'Terraces', d: 'Old salt works cut in steps. The gaps never line up, so every push is a zigzag.', size: 90, bio: 'marsh', rocks: [[18,56,8,2],[34,44,9,2],[14,30,6,2],[48,18,8,2]], pools: [[30,24,5,3]], fields: [[21,79],[6,64],[40,82],[24,50],[10,20],[45,33]], start: [10,79], civ: [['well',38,62],['well',16,44],['block',44,50]] },
   pass:   { n: 'Cold pass', d: 'Two mountains and one gate between them, with a fort gun in it. Goat tracks run round the ends.', size: 84, bio: 'frost', rocks: [[24,52,9,3],[34,28,8,4],[10,34,4,3]], pools: [[50,8,4,2]], fields: [[20,72],[6,58],[38,76],[32,40],[12,18]], start: [10,73], civ: [['block',40,44],['mast',36,36],['well',48,60]] },
   icebed: { n: 'Frozen bed', d: 'A frozen lake. The short way is over the ice, and the ice remembers every tank.', size: 96, bio: 'frost', rocks: [[30,30,4,4],[20,50,3,3],[48,20,3,3],[40,58,3,2]], pools: [[34,46,6,3],[14,36,4,3]], fields: [[21,85],[7,70],[42,88],[30,62],[12,24],[48,48]], start: [10,85], civ: [['well',26,42],['clinic',46,66],['block',44,42]] },
-  capital:{ n: 'The old capital', d: 'The ministries, behind their wall. Four gates, wide avenues and a derrick on the parade ground.', size: 96, bio: 'ash', rocks: [[60,16,4,2],[18,44,3,3]], pools: [[36,30,5,2]], fields: [[21,85],[7,70],[42,88],[24,56],[12,26],[48,48]], start: [10,85], civ: [['block',36,52],['block',40,52],['block',36,57],['block',40,57],['block',30,44],['block',34,40],['clinic',44,60],['mast',47,54],['well',28,64]] },
+  capital:{ n: 'The old capital', d: 'The ministries, behind their wall. Four gates, wide avenues and a derrick on the parade ground.', size: 96, bio: 'ash', rocks: [[60,16,4,2],[18,44,3,3]], pools: [[36,30,5,2]], fields: [[21,85],[7,70],[42,88],[24,56],[12,26],[48,48]], start: [10,85], civ: [['block',36,52],['block',40,52],['block',36,57],['block',40,57],['block',30,44],['block',34,40],['block',38,52],['block',36,54],['block',40,54],['block',38,58],['block',32,44],['block',34,42],['block',30,48],['block',30,54],['clinic',44,60],['mast',47,54],['well',28,64]] },
 };

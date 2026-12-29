@@ -1,5 +1,6 @@
 // Salt Meridian: everything that plays on top of the three recordings. It listens to the battle and answers in key, on the beat.
 // One theme runs through everything. What is going on decides the mode it is in, who plays it and how much of it is left. No major thirds, nothing plucked, nothing rolled on dice.
+const S0 = () => S; // the battle, seen from in here
 const SCORE = {
   Z: { aeolian: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], hungarian: [0, 2, 3, 6, 7, 8, 11], phrygian: [0, 1, 3, 5, 7, 8, 10], locrian: [0, 1, 3, 5, 6, 8, 10] },
   // lines are [beat, length, step of the scale] over sixteen bars
@@ -36,6 +37,8 @@ const SCORE = {
   root(i) { const b = (i / 4) % 128; for (const [e, r] of this.PR[AUDIO.JR || 'a']) if (b < e) return r; return 0; },
   // the written part. A line is said, left alone for as long again, then said with a second voice under it
   step(i, t, x) {
+    { // something under the floor, once every four seconds. Louder as the month goes on, and it does not keep time with the music
+      const kn = Math.floor(t / 4), day = MISSIONS.find(m => m.id === S0().mission)?.day || 10; if (this.kn !== kn) { this.kn = kn; const v = (.05 + day * .006) * (1 - .4 * x.heat); if (S0().vars.fate !== 'cut') { this.tom(t, v, 26, 1.1, .9); this.hit(t + .012, v * .3, 170, 2, .16, .9); if (day > 23 && kn % 3 === 0) this.tom(t + .34, v * .5, 24, .9, 1); if (day === 31 && kn % 2 === 0) { for (const [f, q] of [[196, 1], [233.6, .5], [470, .35]]) this.hit(t, .3 * q, f, 90, 3.6, .9, .25); } } } }
     const s = i % 16, bar = i >> 4, want = this.mode(x), hot = ['fight', 'doom', 'stalk', 'lose', 'end', 'endl'].includes(want); if (!this.md || !this.sn || want !== this.md && s === 0 && (hot && bar % 2 === 0 || bar % 4 === 0 && bar - this.since >= 8)) { this.md = want; this.sn = true; this.since = s === 0 && bar % 2 === 0 ? bar : bar + 2 - bar % 2; AUDIO.lean(want); }
     const md = this.md, [mo, line, who, oct, lev, two] = this.M[md], rt = this.root(i), sc = this.Z[this.scn = mo], safe = AUDIO.JR === 'a', nt = k => { const n = sc[(k % 7 + 7) % 7]; return (safe && n === 1 ? 2 : n) + 12 * Math.floor(k / 7) + rt; }, B1 = 60 / 122, p = ((bar - this.since) % 32) * 4 + s / 4, last = md === 'end' || md === 'endl', war = md === 'fight' || md === 'doom' || last, at = p % 64, turn = p >= 64;
     // the line: always in the fight, otherwise sixteen bars on, sixteen bars of answer from below

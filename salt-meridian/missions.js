@@ -113,7 +113,7 @@ const MISSIONS = [
     brief: 'The board of the Union has sacked its generals and picked you, which should worry everybody. The Compact holds the north-east and the Drift the north-west. Beat both before they meet in the middle.',
     tip: 'Break one quickly, then turn. Anvils are slow, so send repairs with them.', ban: ['super'],
     setup() { S.P[0].cash = 11000; S.P[2].cash = 1500 + 800 * S.diff; S.P[1].cash = 1800 + 900 * S.diff; S.vars.first = 420 - 80 * S.diff; S.vars.inc = .6; },
-    goals: () => { const up = p => S.B.some(b => b.p === p && !BUILDS[b.k].civ && !['turret', 'aatower'].includes(b.k)); return [['Destroy the Compact base', !up(1)], ['Destroy the Drift base', !up(2)]]; },
+    goals: () => { const up = p => S.B.some(b => b.p === p && !BUILDS[b.k].civ && !guard(b.k)); return [['Destroy the Compact base', !up(1)], ['Destroy the Drift base', !up(2)]]; },
     radio: [[3, 'bo', 'Congratulations on the promotion. The last four are also in the photograph. That one, with the bandage.'], [60, 'vask', 'Drift, this is the Compact. I propose we dislike each other later.'], [70, 'sabe', 'Agreed. Later, then.'], [() => S.B.filter(b => b.p === 2).length < 3 || S.B.filter(b => b.p === 1).length < 3, 'holm', 'One down. Swing the guns. The other one is watching you do it.']] },
   { id: 'k6', c: 1, n: 'Break the mirror', map: 'icebed', e: [0], ec: 1, sky: 'day', kind: 'tags', tag: 'Zenith mirrors', ai: 1,
     brief: 'Doctor Rook has hung a mirror over the frozen bed. Every four minutes it writes a burning line across the map, and today it is spelling your name. Break it. Spread your buildings out until you do.',
@@ -168,7 +168,7 @@ const MISSIONS = [
     brief: 'The Compact and the Union have signed a treaty in the old capital. It divides the whole salt in two, with a very straight line and no mention of us. Crash the party. Burn the map.',
     tip: 'Two bases, two armies. Raid haulers early, and never sit still.',
     setup() { S.P[0].cash = 14000; S.P[0].stars = 2; S.P[0].xp = 4000; S.P[1].cash = 1500 + 1200 * S.diff; S.P[2].cash = 1500 + 1000 * S.diff; S.vars.first = 420 - 80 * S.diff; S.vars.inc = .65; S.vars.noSuper = 1; },
-    goals: () => { const up = p => S.B.some(b => b.p === p && !BUILDS[b.k].civ && !['turret', 'aatower'].includes(b.k)); return [['Destroy the Union base', !up(1)], ['Destroy the Compact base', !up(2)]]; },
+    goals: () => { const up = p => S.B.some(b => b.p === p && !BUILDS[b.k].civ && !guard(b.k)); return [['Destroy the Union base', !up(1)], ['Destroy the Compact base', !up(2)]]; },
     radio: [[3, 'vask', 'The line is drawn. It is fair, it is final, and it is in ink.'], [9, 'sabe', 'Marshal. I have driven over that line four times this morning.'], [() => S.B.filter(b => b.p === 1).length < 3 || S.B.filter(b => b.p === 2).length < 3, 'nuri', 'That is half a treaty! You cannot have half a treaty!'], [() => S.B.filter(b => b.p > 0 && !S.P[b.p].nt).length < 5, 'sabe', 'Put your tents down, everyone. Then pick them up again. We are home.']] },
 ];
 for (const m of MISSIONS) { m.f = m.c; const k = KIND[m.kind]; m.goals0 = m.goals || (() => k.goals(m)); m.goals = m.goals0; m.check = () => k.check(m); }
@@ -184,6 +184,7 @@ function chatter(M) { // radio lines, scripted events and attack waves
 }
 function startMission(m, diff, seed) {
   newBattle({ map: m.map, seed: 40 + MISSIONS.indexOf(m) * 13, diff, mission: m.id, players: [{ f: m.f, base: m.nobase ? 0 : 1 }, ...m.e.map((f, i) => ({ f, c: i ? -1 : m.ec ?? -1, ai: m.ai, team: 1, base: m.bare ? 0 : 1 }))] });
-  if (m.ban) S.vars.ban = m.ban;
-  m.setup(); stirMission(seed || 1 + (Math.random() * 99999 | 0)); power(); sight();
+  if (m.ban) S.vars.ban = m.ban; if (m.nobase || m.kind === 'escort' || m.kind === 'reach') S.vars.noChores = 1;
+  m.setup(); if (+m.id.slice(1) >= 4) { let i = 0; for (const b of S.B) if (b.p && b.k === 'turret' && !S.P[b.p].nt && ++i % 3 === 0) { b.k = ['mirror', 'vent', 'nest'][S.P[b.p].f]; b.hp = def(b).hp; b.sn = 0; } } // later missions meet each side's own defences
+  stirMission(seed || 1 + (Math.random() * 99999 | 0)); power(); sight();
 }

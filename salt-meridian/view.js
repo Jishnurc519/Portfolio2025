@@ -175,6 +175,8 @@ const view = {
     else if (e.e === 'sun') { this.line([e.x - 6, 40, e.y - 12], [e.x, 0, e.y], 1.1, .2, 0xffe9a0); this.line([e.x - 6, 40, e.y - 12], [e.x, 0, e.y], .4, .2, 0xffffff); this.flash(e.x, .5, e.y, 5, .2, 0xffd880); camS.shake = .12; }
     else if (e.e === 'quake') { camS.shake = .8; for (let i = 0; i < 46; i++) { const a = q() * 6.28, r = q() * 6.5; this.bit(e.x + Math.cos(a) * r, .2, e.y + Math.sin(a) * r, 0, 3 + q() * 4, 0, .2 + q() * .3, 1.1, i % 2 ? 0x86706f : 0xd8b8a4, .5, 9); } this.flash(e.x, .4, e.y, 10, .3, 0xffa060); }
     else if (e.e === 'cap' && on(e.x, e.y)) for (let i = 0; i < 18; i++) this.bit(e.x + Math.cos(i * .35) * 1.3, .3, e.y + Math.sin(i * .35) * 1.3, 0, 2.2, 0, .09, .9, colourOf(e.p));
+    else if (e.e === 'scav' && on(e.x, e.y)) for (let i = 0; i < 9; i++) this.bit(e.x + (q() - .5) * .8, .2, e.y + (q() - .5) * .8, 0, 1.3 + q(), 0, .07, .8, i % 3 ? 0xc9d86a : 0x8a8478);
+    else if (e.e === 'mine' && ally(e.p) && on(e.x, e.y)) for (let i = 0; i < 5; i++) this.bit(e.x, .1, e.y, (q() - .5) * .8, .7, (q() - .5) * .8, .06, .5, 0x8a8478, 0, 8);
     else if (e.e === 'rank' && on(e.x, e.y)) for (let i = 0; i < 8; i++) this.bit(e.x + Math.cos(i * .785) * .4, .5, e.y + Math.sin(i * .785) * .4, 0, 1.6, 0, .07, .7, 0xffe070);
     else if (e.e === 'built' && on(e.x, e.y)) for (let i = 0; i < 14; i++) this.bit(e.x + Math.cos(i * .45) * 1.2, .2, e.y + Math.sin(i * .45) * 1.2, Math.cos(i * .45), .4, Math.sin(i * .45), .16, .8, 0xe6d6cc, 1);
   },
@@ -238,6 +240,7 @@ const view = {
     for (const g of this.gore) { const q = Math.min(1, (T - g[4]) * 1.6), k = g[2] * (1 - (1 - q) ** 3); put(this.blood, g[0], .04, g[1], g[3], k, 1, k); }
     for (const [x, z, r, a] of this.scorch) put(this.burn, x, .05, z, a, r, 1, r);
     for (const m of this.marks) { m.t += dt * 2; if (m.t < 1) ring(m.x, m.y, 1.1 - m.t * .8, m.c, .15); } this.marks = this.marks.filter(m => m.t < 1);
+    if (!demo) { for (const w of S.sv || []) { const c = idx(w[0], w[1]); if (!vis[c]) continue; put(this.shade, w[0], this.h(w[0], w[1]) + .03, w[1], w[3], .5, 1, .5); ring(w[0], w[1], .3 + Math.sin(T * 3 + w[3]) * .04, 0xc9d86a, this.h(w[0], w[1]) + .1); if (Math.random() < dt * 1.5) this.bit(w[0], .2, w[1], .1, .7, 0, .1, 1.1, 0x3a3634, 1.2); } for (const m of S.mn || []) if (ally(m[2])) { const y = this.h(m[0], m[1]); put(this.shade, m[0], y + .03, m[1], 0, .24, 1, .24); ring(m[0], m[1], .16, 0xff5a3a, y + .08); } }
     if (ui) ui(ring);
     const all = [...this.fxAll]; for (const k in pools) all.push(...pools[k]);
     for (const m of all) { m.visible = m.count > 0; if (!m.count) continue; m.instanceMatrix.updateRange.count = m.count * 16; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.updateRange.count = m.count * 3; m.instanceColor.needsUpdate = true; } const o = m.geometry.attributes.op; if (o) { o.updateRange.count = m.count; o.needsUpdate = true; } } if (this.tyreN2) { this.tyre.instanceMatrix.needsUpdate = true; this.tyreN2 = 0; }
@@ -250,7 +253,7 @@ const view = {
     const id = k + f; if (icons[id]) return icons[id];
     if (!this.ic) { const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xfff0dd, 3.2); l.position.set(3, 6, 4); s.add(l, new THREE.HemisphereLight(0xdfe6ff, 0x8a3a2a, 1.7)); const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(216, 168); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.9; this.ic = { s, r, c: new THREE.PerspectiveCamera(24, 144 / 112, .1, 50) }; }
     const { s, r, c } = this.ic, ms = geo(k, f).map(g => new THREE.Mesh(g, matPlain)); ms.forEach(m => { m.rotation.y = k in BUILDS ? .5 : -.55; s.add(m); });
-    const z = k in BUILDS ? BUILDS[k].s * 1.55 + (k === 'mast' || k === 'rig' ? 2.9 : k === 'super' || k === 'aatower' ? 1.5 : .6) : UNITS[k].c === 'inf' ? 1.35 : UNITS[k].c === 'air' ? (UNITS[k].role === 'gunship' ? 2.6 : 3.2) : k === 'anvil' ? 2.7 : 2.2, y = UNITS[k]?.c === 'air' ? .1 : k === 'mast' || k === 'rig' ? 1.35 : k in BUILDS ? .35 + BUILDS[k].s * .13 : UNITS[k].c === 'inf' ? .33 : .42;
+    const z = k in BUILDS ? BUILDS[k].s * 1.55 + (k === 'mast' || k === 'rig' ? 2.9 : k === 'super' || k === 'aatower' || k === 'mirror' || k === 'patch' ? 1.5 : .6) : UNITS[k].c === 'inf' ? 1.35 : UNITS[k].c === 'air' ? (UNITS[k].role === 'gunship' ? 2.6 : 3.2) : k === 'anvil' ? 2.7 : 2.2, y = UNITS[k]?.c === 'air' ? .1 : k === 'mast' || k === 'rig' ? 1.35 : k in BUILDS ? .35 + BUILDS[k].s * .13 : UNITS[k].c === 'inf' ? .33 : .42;
     c.position.set(z * 1.2, y + z * 1.05, z * 1.75); c.lookAt(0, y, 0); r.render(s, c); ms.forEach(m => s.remove(m)); return icons[id] = r.domElement.toDataURL();
   },
 };

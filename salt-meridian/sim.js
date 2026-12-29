@@ -169,14 +169,15 @@ const has = (p, k) => S.B.some(b => b.p === p && b.k === k && b.c >= 1);
 // ---------- bases ----------
 const hqs = p => S.B.filter(b => b.p === p && b.k === 'hq' && b.c >= 1), reachOf = () => REACH;
 const inBase = (p, x, y) => S.B.some(b => b.p === p && b.k === 'hq' && b.c >= 1 && hyp(cx(b) - x, cy(b) - y) <= reachOf(b));
-const cap = p => S.U.reduce((n, u) => n + (u.p === p ? 1 + (u.cg?.length || 0) : 0), 0) + S.B.reduce((n, b) => n + (b.p === p && b.cg?.length || 0), 0);
+const cap = p => S.U.reduce((n, u) => n + (u.p === p ? 1 + (u.cg?.length || 0) : 0), 0) + S.B.reduce((n, b) => n + (b.p === p && !BUILDS[b.k].crew && b.cg?.length || 0), 0);
 const CAP = 60;
-const allowed = k => !(S.vars.ban || []).includes(k);
+const guard = k => !!BUILDS[k]?.guard, allowed = k => { const B = S.vars.ban || []; return !B.includes(k) && !(guard(k) && k !== 'aatower' && B.includes('turret')); };
 
 // ---------- commands (used by the player and by the AI) ----------
 function buildState(p, k) {
   const d = DP(p)[k];
   if (!allowed(k)) return 'Not in this mission';
+  if (d.only !== undefined && d.only !== S.P[p].f) return 'Not for this side';
   if (k === 'super' && S.B.some(b => b.p === p && b.k === k)) return 'One at a time';
   if (d.need && !has(p, d.need)) return 'Needs ' + BUILDS[d.need].n;
   if (k !== 'hq' && !S.B.some(b => b.p === p && b.k === 'hq')) return 'Needs Command';
@@ -226,10 +227,10 @@ function order(us, t, x, y, tid) { // t: m move, am advance, a attack, h harvest
   const T0 = t === 'a' ? get(tid) : null; if (t === 'a') { if (!T0) return; x = cx(T0); y = cy(T0); } if (!(x >= 0 && y >= 0)) return; // an attack always knows where it is going
   const used = new Set(), fc = idx(Math.max(1, Math.min(N - 2, x)), Math.max(1, Math.min(N - 2, y)));
   for (const u of us) {
-    u.tg = 0; u.st = 0;
+    u.tg = 0; u.st = 0; u.stay = t === 's' ? 1 : 0;
     if (t === 's') { u.o = null; u.ax = u.x; u.ay = u.y; continue; }
     if (u.k === 'hauler') { if (t === 'h') { u.f = tid; u.h = u.ld ? 2 : 0; u.o = null; } else if (t !== 'a') { const g = freeNear(x, y, used); u.o = { t: 'm', x: g[0], y: g[1], f: fc }; } continue; }
-    if (t === 'g' && UNITS[u.k].c === 'inf' || t === 'c' && UNITS[u.k].capt) { u.o = { t, id: tid }; continue; }
+    if (t === 'g' && UNITS[u.k].c === 'inf' || t === 'c' && (UNITS[u.k].capt || UNITS[u.k].role === 'rifle' && S.P[get(tid)?.p]?.nt)) { u.o = { t, id: tid }; continue; }
     if (t === 'g' || t === 'c') continue;
     if (t === 'a') { const d = UNITS[u.k], can = d.r && MATRIX[d.w]?.[def(T0).c]; if (can) { u.o = { t, id: tid }; u.tg = tid; continue; }
       // cannot hurt it: gunners come along and fight what they can, the unarmed follow and stop short
@@ -239,7 +240,7 @@ function order(us, t, x, y, tid) { // t: m move, am advance, a attack, h harvest
   }
 }
 function board(u, c) { c.cg = c.cg || []; if (c.cg.length >= BUILDS[c.k]?.cap && 1 || c.cg.length >= UNITS[c.k]?.cap) return false; if (BUILDS[c.k]?.civ && c.p !== u.p) { if (!S.P[c.p].nt) return false; c.p = u.p; } S.U = S.U.filter(x => x !== u); byId.delete(u.id); u.o = null; u.tg = 0; c.cg.push(u); EV.push({ e: 'in', p: u.p, x: cx(c), y: cy(c) }); return true; }
-function unload(c, frac = 1) { const L = c.cg || []; c.cg = []; for (const u of L) { u.p = c.p; [u.x, u.y] = freeNear(cx(c), cy(c) + (isB(c) ? BUILDS[c.k].s / 2 + .5 : .5)); u.px = u.ax = u.x; u.py = u.ay = u.y; u.tg = 0; u.o = null; u.hp *= frac; S.U.push(u); byId.set(u.id, u); } if (BUILDS[c.k]?.cap) c.p = S.P.length - 1; }
+function unload(c, frac = 1) { const L = c.cg || []; c.cg = []; for (const u of L) { u.p = c.p; [u.x, u.y] = freeNear(cx(c), cy(c) + (isB(c) ? BUILDS[c.k].s / 2 + .5 : .5)); u.px = u.ax = u.x; u.py = u.ay = u.y; u.tg = 0; u.o = null; u.hp *= frac; S.U.push(u); byId.set(u.id, u); } if (BUILDS[c.k]?.cap && BUILDS[c.k].civ) c.p = S.P.length - 1; }
 const powsOf = p => [...FPOW[S.P[p].f], ...(S.B.some(b => b.p === p && b.k === 'super') ? ['super'] : [])];
 function powState(p, k) {
   const P = S.P[p]; if (k === 'super') return !has(p, 'super') ? 'locked' : lowPower(p) || P.pw.super > S.t ? 'wait' : 'ready';
@@ -256,12 +257,18 @@ function usePower(p, k, x, y) {
 }
 
 // ---------- combat ----------
+// missions were balanced around weaker defences, so on Easy and Normal the enemy's hold back a little
+const soft = p => S.mission && p > 0 && S.diff < 2;
 function hurt(e, dmg, w, src) {
   if (e.hp <= 0) return;
   const d = def(e); let m = dmg * MATRIX[w][d.c] * (e.k in BUILDS && e.c < 1 ? 1.4 : 1);
   for (const k in S.P[e.p].up) m *= UPGRADES[k]?.res?.[d.c] || 1;
   if (e.cg?.length && isB(e)) for (const u of e.cg) u.hp -= w === 'fire' ? m * .12 : m * .02;
+  if (isB(e) && guard(e.k) && soft(e.p)) m *= 1.5;
+  if (isB(e) && guard(e.k)) m *= w === 'art' ? .4 : w === 'sap' || w === 'bomb' ? .7 : .85; // built to be shot at
+  if (isB(e) && guard(e.k) && !S.mission && S.t > 16800) m *= 1 + (S.t - 16800) / 1200 * .2; // nothing lasts for ever out here
   if (e.rk) m *= 1 - .1 * e.rk;
+  e.ht = S.t;
   e.hp -= m; if (BUILDS[e.k]?.own && e.hp < 1) { e.hp = d.hp * .4; e.p = S.P.length - 1; e.cp = 0; return; } // wells, masts and clinics go neutral, they do not fall
   const s = src && get(src);
   if (isB(e) || e.k === 'hauler') { S.P[e.p].A.alarm = s ? [s.x, s.y, S.t] : null; if (!BUILDS[e.k]?.civ) EV.push({ e: 'hit', p: e.p, x: cx(e), y: cy(e), b: isB(e) }); }
@@ -280,8 +287,9 @@ function splash(x, y, r, dmg, w, p, src, main) {
 }
 function fire(e, t, d) {
   const x = cx(e), y = cy(e), tx = cx(t), ty = cy(t), dist = hyp(tx - x, ty - y);
-  let dmg = d.dmg * (1 + .15 * (e.rk || 0)); for (const k in S.P[e.p].up) dmg *= UPGRADES[k]?.dmg?.[d.w] || 1; e.fs = S.t;
+  let dmg = d.dmg * (1 + .15 * (e.rk || 0)); for (const k in S.P[e.p].up) dmg *= UPGRADES[k]?.dmg?.[d.w] || 1; if (isB(e) && guard(e.k)) { if (soft(e.p)) dmg *= .7; for (const k in S.P[e.p].up) dmg *= UPGRADES[k]?.gd || 1; } e.fs = S.t;
   const v = { mg: 0, flak: 0, beam: 0, fire: 0, snipe: 0, sap: 0, bomb: 7, gun: 16, tur: 16, at: 9, art: 7 }[d.w];
+  if (d.area) for (const u of S.U) if (u !== t && foe(u.p, e.p) && UNITS[u.k].c !== 'air' && hyp(u.x - tx, u.y - ty) < d.area) hurt(u, dmg * .7, d.w, e.id);
   if (!v) { hurt(t, dmg, d.w, e.id); EV.push({ e: 'shot', s: e.id, g: t.id, w: d.w, x, y, tx, ty, fa: UNITS[e.k]?.c === 'air', ta: def(t).c === 'air', p: e.p }); return; }
   for (let i = 0; i < (d.salvo || 1); i++) {
     const j = d.salvo ? 1.1 : 0;
@@ -296,7 +304,7 @@ function acquire(e, d, range) {
     if (!foe(e.p, t.p) || t.hp <= 0 || t.hd) continue;
     const m = MATRIX[d.w][def(t).c]; if (!m) continue;
     const g = edge(e, t); if (g > range || d.min && g < d.min) continue;
-    let s = g + (m < .5 ? 3 : 0); if (L === S.B) s += t.k === 'turret' || t.k === 'aatower' || t.cg?.length ? 0 : 5; if (d.w === 'sap' || d.w === 'bomb') s -= L === S.B ? 9 : 0;
+    let s = g + (m < .5 ? 3 : 0); if (L === S.B) s += guard(t.k) && BUILDS[t.k].r || t.cg?.length ? 0 : 5; if (d.w === 'sap' || d.w === 'bomb') s -= L === S.B ? 9 : 0;
     if (s < bs) { bs = s; best = t.id; }
   }
   return best;
@@ -396,18 +404,22 @@ function tick0() {
           EV.push({ e: 'ready', p: b.p, k: q.k, x: cx(b), y: cy(b) }); } }
     }
     holdFire(b);
-    if ((b.k === 'battery' && !S.P[b.p].nt || (b.k === 'turret' || b.k === 'aatower') && !low) && !(b.em > S.t)) { b.cd--; if (!b.ta) b.ta = .01; if ((S.t + b.id) % 8 === 0 && !valid(b, d)) b.tg = acquire(b, d, d.r); const t = valid(b, d); if (t) edge(b, t) > d.r ? b.tg = 0 : shootAt(b, d, t); }
+    if ((b.k === 'battery' && !S.P[b.p].nt || guard(b.k) && d.r && (!d.pw || !low)) && !(b.em > S.t)) { b.cd--; if (!b.ta) b.ta = .01; if ((S.t + b.id) % 8 === 0 && !valid(b, d)) b.tg = acquire(b, d, d.r); const t = valid(b, d); if (t) edge(b, t) > d.r || d.min && edge(b, t) < d.min ? b.tg = 0 : shootAt(b, d, t); }
+    if (d.guard && S.t % 20 === 0 && b.hp < d.hp && S.t - (b.ht ?? -999) > 160) b.hp = Math.min(d.hp, b.hp + d.hp * .02); // left alone, a defence puts itself back together
+    if (d.crew && S.t % 10 === 0) { b.cg ||= []; if (b.cg.length < d.crew.length && S.t >= (b.nx || 0)) { const have = b.cg.map(u => UNITS[u.k].role), want = d.crew.find((r, i) => d.crew.slice(0, i + 1).filter(q => q === r).length > have.filter(q => q === r).length), k = ROLE[S.P[b.p].f][want], u = { id: S.nid++, k, p: b.p, x: cx(b), y: cy(b), px: cx(b), py: cy(b), a: 0, ta: 0, hp: 0, cd: 0, o: null, tg: 0, xp: 0, rk: 0, ax: 0, ay: 0, st: 0 }; u.hp = def(u).hp; b.cg.push(u); b.nx = S.t + (b.full ? 120 : 20); if (b.cg.length === d.crew.length) b.full = 1; } else if (b.full && b.cg.length === d.crew.length) b.nx = S.t + 120; } // it brings its own crew, and sends for another when one falls
+    if (b.k === 'patch' && !low && !(b.em > S.t) && S.t % 10 === 0) for (const L of [S.B, S.U]) for (const e of L) if (e.p === b.p && e !== b && (L === S.U ? def(e).c === 'veh' : e.c >= 1) && hyp(cx(e) - cx(b), cy(e) - cy(b)) < d.reach + (L === S.B ? BUILDS[e.k].s / 2 : 0)) e.hp = Math.min(def(e).hp, e.hp + def(e).hp * (L === S.B ? .007 : .011));
     if ((b.k === 'barracks' || b.k === 'factory') && S.t % 10 === 0) for (const u of S.U) if (u.p === b.p && (UNITS[u.k].c === 'inf') === (b.k === 'barracks') && hyp(u.x - cx(b), u.y - cy(b)) < 4.5) u.hp = Math.min(def(u).hp, u.hp + def(u).hp * .015);
   }
   // units
   for (const u of S.U) {
-    const d = def(u); u.cd--; if (u.em > S.t) continue; if (d.fin) holdFire(u);
+    const d = def(u); u.cd--; if (u.em > S.t) continue;
+    if (d.c === 'inf' && (u.x !== u.px || u.y !== u.py)) u.mvt = S.t; if (d.role === 'lift') lifter(u); else if (d.c === 'inf' && (S.t + u.id) % 20 === 0) chores(u, d); if (d.fin) holdFire(u);
     if (d.heal && (S.t + u.id) % 10 === 0) for (const v of S.U) if (v !== u && v.p === u.p && UNITS[v.k].c !== 'inf' && hyp(v.x - u.x, v.y - u.y) < 4) v.hp = Math.min(def(v).hp, v.hp + def(v).hp * .014);
     if (u.rk > 1 && S.t % 20 === 0) u.hp = Math.min(d.hp, u.hp + d.hp * .01);
     if (u.k === 'hauler') { haul(u, d); continue; }
     const o = u.o, scan = (S.t + u.id) % 9 === 0;
     let t = valid(u, d);
-    if (o && (o.t === 'g' || o.t === 'c')) { const c = get(o.id); if (!c || o.t === 'c' && c.p === u.p) { u.o = null; u.ax = u.x; u.ay = u.y; continue; } if (edge(u, c) > (isB(c) ? 1.6 : 1.2)) { steer(u, d, cx(c), cy(c), idx(cx(c), cy(c))); continue; } if (o.t === 'g') { if (!board(u, c)) u.o = null; continue; } c.cp = (c.cp || 0) + 1; u.a = atan2(cy(c) - u.y, cx(c) - u.x); if (c.cp >= 110) { c.cp = 0; c.q = []; const old = c.p; c.p = u.p; c.sn = 1; c.rx = c.ry = 0; power(); u.o = null; u.ax = u.x; u.ay = u.y; if (c.k === 'super') S.P[u.p].pw.super = S.t + POWERS.super.cd * TPS; EV.push({ e: 'cap', k: c.k, p: u.p, was: old, x: cx(c), y: cy(c) }); } continue; }
+    if (o && (o.t === 'g' || o.t === 'c')) { const c = get(o.id); if (!c || o.t === 'c' && (c.p === u.p || !d.capt && !S.P[c.p].nt) || o.au && c.o) { u.o = null; u.ax = u.x; u.ay = u.y; continue; } if (edge(u, c) > (isB(c) ? 2.1 : 1.2)) { steer(u, d, cx(c), cy(c), idx(cx(c), cy(c))); continue; } if (o.t === 'g') { if (!board(u, c)) u.o = null; continue; } c.cp = (c.cp || 0) + (d.capt ? 1 : .5); u.a = atan2(cy(c) - u.y, cx(c) - u.x); if (c.cp >= 110) { c.cp = 0; c.q = []; const old = c.p; c.p = u.p; c.sn = 1; c.rx = c.ry = 0; power(); u.o = null; u.ax = u.x; u.ay = u.y; if (c.k === 'super') S.P[u.p].pw.super = S.t + POWERS.super.cd * TPS; EV.push({ e: 'cap', k: c.k, p: u.p, was: old, x: cx(c), y: cy(c) }); } continue; }
     if (o && o.t === 'a') { if (!t) { u.o = null; u.ax = u.x; u.ay = u.y; } else { if (chase(u, d, t)) shootAt(u, d, t); else u.ta = u.a; } continue; }
     if (o && o.t === 'm') {
       if (scan && d.c !== 'inf') { u.tg = acquire(u, d, d.r); t = valid(u, d); }
@@ -431,20 +443,48 @@ function tick0() {
   for (const e of S.E) effect(e, S.t - e.t);
   S.E = S.E.filter(e => S.t - e.t < 460);
   // the fallen
-  for (const L of [S.B, S.U]) for (const c of L) if (c.cg?.length) { c.cg = c.cg.filter(u => u.hp > 0); if (!c.cg.length && BUILDS[c.k]?.cap) c.p = S.P.length - 1; }
+  for (const L of [S.B, S.U]) for (const c of L) if (c.cg?.length) { c.cg = c.cg.filter(u => u.hp > 0); if (!c.cg.length && BUILDS[c.k]?.cap && BUILDS[c.k].civ) c.p = S.P.length - 1; }
   let dead = false, db = false; const spill = [];
-  for (const L of [S.U, S.B]) for (const e of L) if (e.hp <= 0) { dead = true; if (L === S.B) db = true; byId.delete(e.id); if (e.cg?.length) { if (L === S.B) spill.push(e); else if (e.p === 0) S.lost += e.cg.length; else S.kills += e.cg.length; } if (!e.sold) { if (e.p === 0) S.lost++; else S.kills++; const O = S.P[e.p]; O.lost = (O.lost || 0) + 1; for (const Q of S.P) if (!Q.nt && !O.nt && Q.team !== O.team) Q.kills = (Q.kills || 0) + 1; } EV.push({ e: 'die', id: e.id, k: e.k, p: e.p, x: cx(e), y: cy(e), b: L === S.B, sold: e.sold, s: L === S.B ? BUILDS[e.k].s : .6 }); }
+  for (const L of [S.U, S.B]) for (const e of L) if (e.hp <= 0) { dead = true; if (L === S.B) db = true; byId.delete(e.id); if (L === S.U && UNITS[e.k].c === 'veh' && !e.sold && !S.P[e.p].out) { (S.sv ||= []).push([e.x, e.y, Math.round(def(e).cost * .2 / 10) * 10, e.id, S.t + 1600]); if (S.sv.length > 40) S.sv.shift(); } if (e.cg?.length) { if (L === S.B) { if (!BUILDS[e.k].crew) spill.push(e); } else if (e.p === 0) S.lost += e.cg.length; else S.kills += e.cg.length; } if (!e.sold) { if (e.p === 0) S.lost++; else S.kills++; const O = S.P[e.p]; O.lost = (O.lost || 0) + 1; for (const Q of S.P) if (!Q.nt && !O.nt && Q.team !== O.team) Q.kills = (Q.kills || 0) + 1; } EV.push({ e: 'die', id: e.id, k: e.k, p: e.p, x: cx(e), y: cy(e), b: L === S.B, sold: e.sold, s: L === S.B ? BUILDS[e.k].s : .6 }); }
   if (dead) { S.U = S.U.filter(e => e.hp > 0); if (db) { S.B = S.B.filter(e => e.hp > 0); reocc(); power(); } for (const c of spill) unload(c, .5); }
-  if (S.t % 5 === 0) sight();
+  if (S.t % 5 === 0) { litter(); sight(); }
   S.P.forEach((p, i) => { if (p.ai && (S.t + i * 7) % (p.df || level()).think === 0) think(i); });
   if (S.t % 10 === 0) rules();
+}
+// what infantry do when nobody tells them anything. Each kind has its own habits. Hold (the stop order) keeps a squad where it is
+function send(u, x, y) { const g = freeNear(x, y); u.o = { t: 'm', x: g[0], y: g[1], f: idx(g[0], g[1]), au: 0 }; u.ax = g[0]; u.ay = g[1]; }
+function chores(u, d) {
+  if (u.o || u.tg || u.gd || u.stay || S.P[u.p].nt || S.vars.noChores || S.t - (u.mvt || 0) < 50) return; const ai = S.P[u.p].ai, far = (x, y) => hyp(x - u.x, y - u.y), best = (L, r, f) => { let b = null, g = r; for (const q of L) { const e = far(cx(q), cy(q)); if (e < g && f(q)) { g = e; b = q; } } return b; }, taken = id => S.U.some(v => v !== u && v.p === u.p && v.o && v.o.id === id);
+  if (d.role === 'rifle') { // salvage first, then anything standing empty nearby
+    let w = null, g = ai ? 7 : 11; for (const q of S.sv || []) { const e = far(q[0], q[1]); if (e < g && !S.U.some(v => v !== u && v.p === u.p && v.o && v.o.sv === q[3])) { g = e; w = q; } } if (w) { const home = u.bk || [u.x, u.y]; send(u, w[0], w[1]); u.o.sv = w[3]; u.bk = home; return; }
+    if (u.bk) { const [x, y] = u.bk; u.bk = null; if (far(x, y) > 2) { send(u, x, y); return; } } if (ai) return; const b = best(S.B, 15, q => BUILDS[q.k].own && S.P[q.p].nt && !taken(q.id)); if (b) u.o = { t: 'c', id: b.id }; return; }
+  if (d.role === 'rocket') { S.mn ||= []; if (u.mz && far(u.mz[0], u.mz[1]) > 9) { u.mc = 0; u.mz = null; } if ((u.mc || 0) >= 3 || S.t < (u.mt || 0) || S.mn.reduce((n, m) => n + (m[2] === u.p), 0) >= (ai ? 6 : 14)) return; u.mt = S.t + 100;
+    for (let i = 0; i < 6; i++) { const a = atan2(N / 2 - u.y, N / 2 - u.x) + (rnd() - .5) * 3, r = 1.6 + rnd() * 2.4, x = u.x + cos(a) * r, y = u.y + sin(a) * r; if (!inb(x, y) || blocked(x, y, 0) || S.mn.some(m => hyp(m[0] - x, m[1] - y) < 1.5) || S.B.some(b => hyp(cx(b) - x, cy(b) - y) < BUILDS[b.k].s / 2 + 1) || S.R.some(q => hyp(q.x - x, q.y - y) < 3)) continue; S.mn.push([x, y, u.p]); u.mc = (u.mc || 0) + 1; u.mz ||= [u.x, u.y]; EV.push({ e: 'mine', p: u.p, x, y }); break; } return; }
+  if (ai) return; if (d.capt) { const b = best(S.B, 60, q => BUILDS[q.k].own && q.p !== u.p && !ally2(q.p, u.p) && !taken(q.id)); if (b) u.o = { t: 'c', id: b.id }; return; }
+  if (d.w === 'snipe') { const b = best(S.B, 15, q => BUILDS[q.k].civ && BUILDS[q.k].cap && (S.P[q.p].nt || q.p === u.p) && (q.cg?.length || 0) < BUILDS[q.k].cap && !taken(q.id)); if (b) u.o = { t: 'g', id: b.id }; }
+  else if (d.w === 'fire') { const v = best(S.U, 13, q => foe(q.p, u.p) && !q.hd && UNITS[q.k].c === 'inf' && spotted(u.p, q.x, q.y)); if (v) { u.o = { t: 'a', id: v.id }; u.tg = v.id; } }
+  else if (d.w === 'sap') { const b = best(S.B, 30, q => foe(q.p, u.p) && !q.hd && !taken(q.id)); if (b) { u.o = { t: 'a', id: b.id }; u.tg = b.id; } }
+}
+const ally2 = (a, b) => S.P[a].team === S.P[b].team, spotted = (p, x, y) => [...S.U, ...S.B].some(v => ally2(v.p, p) && hyp(cx(v) - x, cy(v) - y) < (def(v).sight || 7));
+function litter() { // wrecks worth picking over, and mines waiting under the crust
+  if (S.sv?.length) S.sv = S.sv.filter(w => { if (S.t > w[4]) return false; const v = S.U.find(u => UNITS[u.k].c === 'inf' && !S.P[u.p].nt && hyp(u.x - w[0], u.y - w[1]) < 1.1); if (!v) return true; S.P[v.p].cash += w[2]; EV.push({ e: 'scav', p: v.p, x: w[0], y: w[1], v: w[2] }); return false; });
+  if (S.mn?.length) S.mn = S.mn.filter(m => { const v = S.U.find(u => foe(u.p, m[2]) && UNITS[u.k].c === 'veh' && !UNITS[u.k].hov && hyp(u.x - m[0], u.y - m[1]) < .85); if (!v) return !S.P[m[2]].out; splash(m[0], m[1], 1.5, 150, 'at', m[2]); EV.push({ e: 'boom', w: 'at', x: m[0], y: m[1], r: 1.5 }); return false; }); }
+// helicopters look after themselves: at home they call idle infantry aboard, and wherever they are sent they set them down
+function lifter(u) {
+  if (u.o) { u.fl = u.cg?.length && (u.o.t === 'm' || u.o.t === 'am') ? 1 : 0; return; }
+  if ((S.t + u.id) % 10) return; const home = inBase(u.p, u.x, u.y);
+  if (u.fl) { if (!home && u.cg?.length) { if (blocked(u.x, u.y, 0)) return; unload(u); EV.push({ e: 'out2', p: u.p, x: u.x, y: u.y }); } u.fl = 0; return; }
+  if (!home || (u.cg?.length || 0) >= UNITS[u.k].cap) return; let room = UNITS[u.k].cap - (u.cg?.length || 0) - S.U.filter(v => v.o && v.o.t === 'g' && v.o.id === u.id).length; if (room < 1) return;
+  const L = S.U.filter(v => v.p === u.p && UNITS[v.k].c === 'inf' && UNITS[v.k].r && !v.o && !v.tg && !v.gd && hyp(v.x - u.x, v.y - u.y) < 16).sort((a, b) => hyp(a.x - u.x, a.y - u.y) - hyp(b.x - u.x, b.y - u.y) || a.id - b.id); for (const v of L.slice(0, room)) v.o = { t: 'g', id: u.id, au: 1 };
 }
 function hide() { // who is hidden right now, and who is close enough to spot them
   for (const u of S.U) { const d = UNITS[u.k]; let h = (d.st || d.sta && u.x === u.px && u.y === u.py || u.ck > S.t) && S.t - (u.fs ?? -99) > 60;
     if (h) { for (const v of S.U) if (foe(u.p, v.p) && hyp(v.x - u.x, v.y - u.y) < (UNITS[v.k].det || 2.4)) { h = false; break; } if (h) for (const b of S.B) if (foe(u.p, b.p) && b.c >= 1 && hyp(cx(b) - u.x, cy(b) - u.y) < (BUILDS[b.k].det || 2.6)) { h = false; break; } if (h) for (const e of S.E) if (e.k === 'sweep' && S.t - e.t < 240 && foe(e.p, u.p) && hyp(e.x - u.x, e.y - u.y) < 9) h = false; }
-    u.hd = h ? 1 : 0; } }
+    u.hd = h ? 1 : 0; }
+  // a buried nest stays buried until it fires or somebody walks onto it. After that everyone knows
+  for (const b of S.B) if (BUILDS[b.k].st && !b.out) { if (b.fs !== undefined || b.c < 1) { b.hd = 0; if (b.fs !== undefined) b.out = 1; continue; } b.hd = 1; const near = (x, y, r) => hyp(cx(b) - x, cy(b) - y) < r; if (S.U.some(v => foe(b.p, v.p) && near(v.x, v.y, UNITS[v.k].det || 2.4)) || S.B.some(v => foe(b.p, v.p) && v.c >= 1 && near(cx(v), cy(v), BUILDS[v.k].det || 2.6)) || S.E.some(e => e.k === 'sweep' && S.t - e.t < 240 && foe(e.p, b.p) && near(e.x, e.y, 9))) { b.hd = 0; b.out = 1; } } }
 function holdFire(c) { // squads shooting from inside a building or carrier
-  if (!c.cg?.length) return; const plus = isB(c) ? 1.6 : .4;
+  if (!c.cg?.length) return; const plus = c.k === 'bunker' ? 2.2 : isB(c) ? 1.6 : .4;
   for (const u of c.cg) { u.cd--; u.p = c.p; u.x = u.px = cx(c); u.y = u.py = cy(c); const d = def(u); if (!d.r) continue; if ((S.t + u.id) % 9 === 0) u.tg = acquire(u, d, d.r + plus); const t = valid(u, d); if (t && u.cd <= 0) { if (edge(u, t) > d.r + plus) u.tg = 0; else { fire(u, t, d); u.cd = d.cd * TPS; } } } }
 function around(x, y, r, p, mine, fn) { for (const L of [S.U, S.B]) for (const e of L) if ((mine ? e.p === p : foe(e.p, p)) && hyp(cx(e) - x, cy(e) - y) < r + (L === S.B ? BUILDS[e.k].s / 2 : 0)) fn(e, L === S.B); }
 function effect(e, q) { // commander powers, tick by tick
@@ -470,17 +510,17 @@ function sight() {
   for (const u of S.U) if (ally(u.p)) stamp(u.x, u.y, def(u).sight);
   for (const b of S.B) if (ally(b.p)) stamp(cx(b), cy(b), b.c < 1 ? 4 : def(b).sight);
   for (const e of S.E) if (S.P[e.p].team === S.P[ME].team && S.t - e.t < 240 && (e.k === 'sweep' || S.t - e.t > 30)) stamp(e.x, e.y, e.k === 'sweep' ? 9 : 5);
-  for (const b of S.B) if (!b.sn && vis[idx(cx(b), cy(b))]) b.sn = 1;
+  for (const b of S.B) if (!b.sn && !b.hd && vis[idx(cx(b), cy(b))]) b.sn = 1;
 }
 
 // ---------- computer commander ----------
-const PLAN = [['gen',1],['depot',1],['barracks',1],['factory',1],['gen',2],['turret',1],['depot',2],['turret',2],['lab',1],['gen',3],['pad',1],['aatower',1],['factory',2],['turret',4],['gen',5],['super',1],['aatower',2],['barracks',2],['market',1],['turret',6],['gen',8],['market',2]];
+const PLAN = [['gen',1],['depot',1],['barracks',1],['factory',1],['gen',2],['turret',1],['depot',2],['turret',2],['lab',1],['gen',3],['own',1],['pad',1],['aatower',1],['factory',2],['turret',3],['gen',5],['super',1],['gunpit',1],['patch',1],['own',3],['aatower',2],['barracks',2],['market',1],['turret',6],['gen',8],['market',2]];
 function spot(p, k) {
   const s = BUILDS[k].s, h = S.B.find(b => b.p === p && b.k === 'hq') || S.B.find(b => b.p === p); if (!h) return null;
   let ox = cx(h), oy = cy(h);
   if (k === 'depot') { const taken = S.B.filter(b => b.p === p && b.k === 'depot'), H = hqs(p); let b = 1e9, R = null; for (const r of S.R) { if (r.amt < 1500 || !inBase(p, r.x, r.y)) continue; const g = Math.min(...H.map(h => hyp(r.x - cx(h), r.y - cy(h)))) + (taken.some(t => hyp(cx(t) - r.x, cy(t) - r.y) < 9) ? 40 : 0); if (g < b) { b = g; R = r; } }
     if (R) { const q = H.reduce((m, h) => hyp(R.x - cx(h), R.y - cy(h)) < hyp(R.x - cx(m), R.y - cy(m)) ? h : m), d = hyp(R.x - cx(q), R.y - cy(q)), t = Math.min(1, 7 / d); ox = cx(q) + (R.x - cx(q)) * t; oy = cy(q) + (R.y - cy(q)) * t; } }
-  if (k === 'turret') { const a = atan2(N / 2 - oy, N / 2 - ox) + (rnd() - .5) * 2; ox += cos(a) * 7; oy += sin(a) * 7; }
+  if (guard(k) && k !== 'patch') { const a = atan2(N / 2 - oy, N / 2 - ox) + (rnd() - .5) * 2; ox += cos(a) * 7; oy += sin(a) * 7; }
   for (let r = 0; r < 15; r++) for (let n = 0; n < 10 + r * 3; n++) {
     const a = rnd() * 6.28, x = Math.round(ox + cos(a) * r - s / 2), y = Math.round(oy + sin(a) * r - s / 2);
     if (!canPlace(p, k, x, y)) continue;
@@ -494,7 +534,7 @@ function think(p) {
   if (P.ai !== 2) { // 2 = garrison: never builds
     let saving = false, need = 900, grow = false;
     if (lowPower(p) && !buildState(p, 'gen')) { const c = spot(p, 'gen'); c && place(p, 'gen', ...c); }
-    else for (const [k, c] of PLAN) if (n(k) < c && allowed(k) && !(S.vars.noSuper && k === 'super')) { const st = buildState(p, k); if (!st) { const c = spot(p, k); c && place(p, k, ...c); } else if (st.startsWith('Costs') && (c === 1 || army.length > 8 + c * 3)) saving = true; break; }
+    else for (const [k0, c] of PLAN) { const k = k0 === 'own' ? ['mirror', 'vent', 'nest'][P.f] : k0; if (n(k) < c && allowed(k) && !(S.vars.noSuper && k === 'super')) { const st = buildState(p, k); if (!st) { const c = spot(p, k); c && place(p, k, ...c); } else if (st.startsWith('Costs') && (c === 1 || army.length > 8 + c * 3)) saving = true; break; } }
     if (!S.vars.noExpand && allowed('hq') && S.t > 3000 && army.length >= 9 + n('hq') * 2 && !lowPower(p) && n('hq') < 3 && !S.B.some(b => b.p === p && b.k === 'hq' && b.c < 1)) { // look for another bed to settle beside
       let R = null, bd = 1e9; for (const r of S.R) if (r.amt > 5000 && !inBase(p, r.x, r.y) && !S.B.some(b => foe(b.p, p) && !BUILDS[b.k].civ && hyp(cx(b) - r.x, cy(b) - r.y) < 20)) { const g = hyp(r.x - P.home[0], r.y - P.home[1]); if (g < bd) { bd = g; R = r; } }
       if (R) { let done = false; if (army.some(u => UNITS[u.k].c !== 'air' && hyp(u.x - R.x, u.y - R.y) < 6)) for (let i = 0; i < 40 && !done; i++) { const a = rnd() * 6.28, d = 4.5 + rnd() * 4, x = Math.round(R.x + cos(a) * d - 1.5), y = Math.round(R.y + sin(a) * d - 1.5); if (canPlace(p, 'hq', x, y)) done = P.cash < DP(p).hq.cost ? true : !!place(p, 'hq', x, y); } if (P.cash < DP(p).hq.cost) { saving = true; need = DP(p).hq.cost; } if (!done) { const L = army.filter(u => !u.gd && !u.tg && UNITS[u.k].c !== 'air' && UNITS[u.k].r).slice(0, 3); if (L.length && S.t % 100 < df.think) order(L, 'am', R.x, R.y - 2.5); } } }
@@ -503,7 +543,7 @@ function think(p) {
     if (hs + hq < Math.min(9, n('depot') * 2 + 1) && has(p, 'depot') && !train(p, 'hauler')) saving = true;
     if (!saving || P.cash > need + 500) {
       const air = S.U.filter(u => foe(u.p, p) && UNITS[u.k].c === 'air').length, inf = S.U.filter(u => foe(u.p, p) && UNITS[u.k].c === 'inf').length;
-      const cm = COMMANDERS[P.c]?.mod.rc || {}, W = { rifle: 3, rocket: 2 + air, spec: 1.6, eng: S.B.some(b => BUILDS[b.k].own && S.P[b.p].nt) && !mine.some(u => UNITS[u.k].capt) ? 1.5 : 0, scout: 1, apc: .5, tank: 6, flak: 1 + air * 2 + inf * .3, support: P.f === 2 ? 3 : .4, howitzer: 1.5, heavy: 4, gunship: 2.5, bomber: 1.5 }, w = {}; for (const r in W) w[ROLE[P.f][r]] = W[r] * (cm[r] ? 2 : 1);
+      const cm = COMMANDERS[P.c]?.mod.rc || {}, W = { rifle: 3, rocket: 2 + air, spec: 1.6, eng: S.B.some(b => BUILDS[b.k].own && S.P[b.p].nt) && !mine.some(u => UNITS[u.k].capt) ? 1.5 : 0, scout: 1, apc: .5, tank: 6, flak: 1 + air * 2 + inf * .3, support: P.f === 2 ? 3 : .4, howitzer: 1.5 + Math.min(7, S.B.reduce((n, b) => n + (foe(b.p, p) && guard(b.k)), 0) * .9), heavy: 4, gunship: 2.5, bomber: 1.5 + Math.min(2, S.B.reduce((n, b) => n + (foe(b.p, p) && guard(b.k)), 0) * .25) }, w = {}; for (const r in W) w[ROLE[P.f][r]] = W[r] * (cm[r] ? 2 : 1);
       for (const b of S.B) if (b.p === p && b.c >= 1 && b.q.length < 1 && ['barracks', 'factory', 'pad'].includes(b.k)) {
         const c = Object.keys(w).filter(k => UNITS[k].from === b.k && (UNITS[k].only === undefined || UNITS[k].only === P.f) && !trainState(p, k)); if (!c.length) continue;
         let r = rnd() * c.reduce((s, k) => s + w[k], 0); for (const k of c) if ((r -= w[k]) <= 0) { train(p, k); break; } }
@@ -525,13 +565,13 @@ function think(p) {
   if (S.t > A.next && idle.length >= Math.min(A.size, 26)) {
     const tb = S.B.filter(b => foe(b.p, p) && !BUILDS[b.k].civ), c = P.home || [N / 2, N / 2]; if (!tb.length) { const u = S.U.find(u => foe(u.p, p)); u && order(idle, 'am', u.x, u.y); return; }
     tb.sort((a, b) => hyp(cx(a) - c[0], cy(a) - c[1]) - hyp(cx(b) - c[0], cy(b) - c[1]));
-    const t = tb[rnd() < .6 ? 0 : rnd() * tb.length | 0]; order(idle, 'am', cx(t), cy(t)); A.size += df.grow; A.next = S.t + df.gap * TPS; A.atk++; EV.push({ e: 'wave', p });
+    const t = tb[rnd() < .6 ? 0 : rnd() * tb.length | 0]; order(idle, 'am', cx(t), cy(t)); A.size += df.grow + (S.t > 12000 ? 2 : 0) + (S.t > 16800 ? 3 : 0); A.next = S.t + df.gap * TPS; A.atk++; EV.push({ e: 'wave', p });
   } else if (S.t > A.next && P.cash < 300 && idle.length > 3 && S.t % 600 < df.think) { const t = S.B.find(b => foe(b.p, p) && !BUILDS[b.k].civ); t && order(idle, 'am', cx(t), cy(t)); }
   // stragglers left out in the field press on
   for (const u of idle) if (A.atk && A.r && hyp(u.x - A.r[0], u.y - A.r[1]) > 16 && rnd() < .05) { const t = S.B.find(b => foe(b.p, p) && !BUILDS[b.k].civ); t && order([u], 'am', cx(t), cy(t)); }
 }
-const standing = team => S.B.some(b => S.P[b.p].team === team && !['turret', 'aatower'].includes(b.k) && !BUILDS[b.k].civ);
-const alive = p => S.B.some(b => b.p === p && !['turret', 'aatower'].includes(b.k) && !BUILDS[b.k].civ);
+const standing = team => S.B.some(b => S.P[b.p].team === team && !guard(b.k) && !BUILDS[b.k].civ);
+const alive = p => S.B.some(b => b.p === p && !guard(b.k) && !BUILDS[b.k].civ);
 function rules() {
   if (S.vars.mp) { // friends: last team standing. Someone with no buildings left is out
     S.P.forEach((P, p) => { if (P.nt || P.out || alive(p)) return; P.out = 1; P.ai = 0; for (const u of S.U) if (u.p === p) u.hp = -1; EV.push({ e: 'out', p }); });

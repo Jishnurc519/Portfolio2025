@@ -248,9 +248,21 @@ function order(us, t, x, y, tid) { // t: m move, am advance, a attack, h harvest
 }
 function board(u, c) { c.cg = c.cg || []; if (c.cg.length >= BUILDS[c.k]?.cap && 1 || c.cg.length >= UNITS[c.k]?.cap) return false; if (BUILDS[c.k]?.civ && c.p !== u.p) { if (!S.P[c.p].nt) return false; c.p = u.p; } S.U = S.U.filter(x => x !== u); byId.delete(u.id); u.o = null; u.tg = 0; c.cg.push(u); EV.push({ e: 'in', p: u.p, x: cx(c), y: cy(c) }); return true; }
 function unload(c, frac = 1) { const L = c.cg || []; c.cg = []; for (const u of L) { u.p = c.p; [u.x, u.y] = freeNear(cx(c), cy(c) + (isB(c) ? BUILDS[c.k].s / 2 + .5 : .5)); u.px = u.ax = u.x; u.py = u.ay = u.y; u.tg = 0; u.o = null; u.hp *= frac; S.U.push(u); byId.set(u.id, u); } if (BUILDS[c.k]?.cap && BUILDS[c.k].civ) c.p = S.P.length - 1; }
-const powsOf = p => [...FPOW[S.P[p].f], ...(S.B.some(b => b.p === p && b.k === 'super') ? ['super'] : [])];
+// The bomb. Late, dear, once each, and it does not care whose side anybody is on. About 15% of the map
+const BOMB = { at: 900, cash: 12000, stars: 5, warn: 20 }, nukeR = () => N * .2185;
+const nukeWhy = p => { const P = S.P[p]; return P.pw.nuke ? 'Already used' : secs() < BOMB.at ? 'After ' + clock(BOMB.at) : !S.B.some(b => b.p === p && b.k === 'super' && b.c >= 1) ? 'Needs superweapon' : P.stars < BOMB.stars ? 'Needs ' + BOMB.stars + ' stars earned' : P.cash < BOMB.cash ? 'Costs ' + BOMB.cash : ''; };
+function blast(x, y, p) { const r = nukeR(), sh = [], rb = [], far = (a, b) => hyp(a - x, b - y); EV.push({ e: 'nuke', x, y, r, p });
+  for (const u of S.U) { const d = far(u.x, u.y); if (d < r) { if (sh.length < 110) sh.push([Math.round(u.x * 10) / 10, Math.round(u.y * 10) / 10, UNITS[u.k].c === 'inf' ? 0 : UNITS[u.k].c === 'air' ? 2 : 1]); u.hp = 0; u.cg = []; } else if (d < r * 1.3) u.hp *= .45; }
+  for (const b of S.B) { const d = far(cx(b), cy(b)); if (d < r) { if (rb.length < 40) rb.push([cx(b), cy(b), BUILDS[b.k].s]); b.hp = 0; b.cg = []; } else if (d < r * 1.3) b.hp *= .6; }
+  for (const q of S.R) if (far(q.x, q.y) < r) q.amt = 0; if (S.mn) S.mn = S.mn.filter(m => far(m[0], m[1]) > r); if (S.sv) S.sv = S.sv.filter(w => far(w[0], w[1]) > r);
+  (S.nks ||= []).push({ x, y, r, t: S.t, p, sh, rb }); }
+function fallout() { // the ground stays deadly for a minute. Then what the old government was after comes up: far more lithium than was ever lying on top
+  for (const k of S.nks) { const q = S.t - k.t; if (q < 1200 && q % 20 === 0) for (const u of S.U) if (hyp(u.x - k.x, u.y - k.y) < k.r * .9) u.hp -= def(u).hp * (UNITS[u.k].c === 'inf' ? .1 : .035);
+    if (q >= 1000 && q <= 1600 && q % 100 === 0) { const n = (q - 1000) / 100, a = n * 2.4 + k.x, d = n ? k.r * (.28 + .09 * n) : 0; for (let i = 0; i < 24; i++) { const x = Math.floor(k.x + cos(a + i * .5) * d * (1 - i * .015)) + .5, y = Math.floor(k.y + sin(a + i * .5) * d * (1 - i * .015)) + .5; if (!inb(x, y) || blocked(x, y) || S.R.some(q2 => q2.amt > 0 && hyp(q2.x - x, q2.y - y) < 4) || S.B.some(b => hyp(cx(b) - x, cy(b) - y) < 3.5)) continue; S.R.push({ id: S.nid++, x, y, amt: 26000 }); EV.push({ e: 'sprout', x, y }); break; } } } }
+const powsOf = p => [...FPOW[S.P[p].f], ...(S.B.some(b => b.p === p && b.k === 'super') ? ['super'] : []), ...(!S.P[p].ai && !S.vars.noSuper && (!S.mission || allowed('super')) ? ['nuke'] : [])];
 function powState(p, k) {
   const P = S.P[p]; if (k === 'super') return !has(p, 'super') ? 'locked' : lowPower(p) || P.pw.super > S.t ? 'wait' : 'ready';
+  if (k === 'nuke') return nukeWhy(p) ? 'locked' : 'ready';
   if (!P.pw[k]) return P.stars - P.spent >= POWERS[k].star ? 'pick' : 'locked';
   return P.pw[k] > S.t ? 'wait' : 'ready';
 }
@@ -259,6 +271,7 @@ function usePower(p, k, x, y) {
   if (powState(p, k) !== 'ready') return false;
   if (p === ME && !EX && !S.P[p].ai && ((k === 'drop' || k === 'armour') && !vis[idx(x, y)] || k === 'ambush' && !seen[idx(x, y)])) return false;
   S.P[p].pw[k] = S.t + POWERS[k].cd * TPS;
+  if (k === 'nuke') S.P[p].cash -= BOMB.cash;
   if (k === 'levy') { S.P[p].cash += 900; EV.push({ e: 'levy', p }); return true; }
   S.E.push({ k, p, x, y, t: S.t, a: rnd() * 6.28, f: S.P[p].f }); EV.push({ e: 'pow', k, p, x, y, f: S.P[p].f }); return true;
 }
@@ -386,7 +399,7 @@ function haul(u, d) {
 const FIGHT = { next: 0, at: -1, len: 0, x: 0, y: 0, r: 0, why: 0, dead: [] };
 function fightClock(from) {
   const F = FIGHT, go = (why, x, y, r, len, rest) => { Object.assign(F, { why, x, y, r, len, at: S.t, next: S.t + rest, dead: [] }); };
-  for (let i = from; i < EV.length; i++) { const e = EV[i];
+  for (let i = from; i < EV.length; i++) { const e = EV[i]; if (e.e === 'nuke') { F.next = S.t + 3600; F.at = -1; }
     if (e.e === 'pow' && e.k === 'super') { if (S.t >= F.next || F.why === 2) { go(0, e.x, e.y, 10, 48, 3600); F.at += 58; } }
     else if (e.e === 'die' && e.k === 'hq' && !e.sold && (F.at < 0 || S.t - F.at > 1800)) go(1, e.x, e.y, 11, 46, 3600);
     else if (e.e === 'die' && !e.b) { F.dead = F.dead.filter(d => S.t - d[2] < 70); F.dead.push([e.x, e.y, S.t]); if (S.t < F.next) continue; const n = F.dead.filter(d => (d[0] - e.x) ** 2 + (d[1] - e.y) ** 2 < 30); if (n.length >= 7) go(2, n.reduce((a, d) => a + d[0], 0) / n.length, n.reduce((a, d) => a + d[1], 0) / n.length, 6, 38, 2400); } }
@@ -451,7 +464,7 @@ function tick0() {
   for (const j of S.J) if (S.t >= j.b) { const t = get(j.g); j.x1 = 1; if (t && t.hp > 0 && hyp(cx(t) - j.tx, cy(t) - j.ty) < (isB(t) ? 2.5 : 1.6)) hurt(t, j.d, j.w, j.s); if (j.r) splash(j.tx, j.ty, j.r, j.d * .6, j.w, j.p, j.s, j.g); EV.push({ e: 'boom', w: j.w, x: j.tx, y: j.ty, r: j.r, ta: j.ta, k: get(j.s)?.k, a: atan2(j.ty - j.y, j.tx - j.x) }); }
   S.J = S.J.filter(j => !j.x1);
   for (const e of S.E) effect(e, S.t - e.t);
-  S.E = S.E.filter(e => S.t - e.t < 460);
+  S.E = S.E.filter(e => S.t - e.t < 460); if (S.nks) fallout();
   // the fallen
   for (const L of [S.B, S.U]) for (const c of L) if (c.cg?.length) { c.cg = c.cg.filter(u => u.hp > 0); if (!c.cg.length && BUILDS[c.k]?.cap && BUILDS[c.k].civ) c.p = S.P.length - 1; }
   let dead = false, db = false; const spill = [];
@@ -499,6 +512,7 @@ function holdFire(c) { // squads shooting from inside a building or carrier
 function around(x, y, r, p, mine, fn) { for (const L of [S.U, S.B]) for (const e of L) if ((mine ? e.p === p : foe(e.p, p)) && hyp(cx(e) - x, cy(e) - y) < r + (L === S.B ? BUILDS[e.k].s / 2 : 0)) fn(e, L === S.B); }
 function effect(e, q) { // commander powers, tick by tick
   const { x, y, p } = e, big = (X, Y, r, d, w = 'art') => { splash(X, Y, r, d, w, p); EV.push({ e: 'boom', w: 'big', x: X, y: Y, r }); }, lane = (from, n, gap, len, wide, r, d) => { if (q >= from && q <= from + n * gap && (q - from) % gap === 0) { const s = ((q - from) / gap / n - .5) * len, o = wide ? (rnd() - .5) * wide : 0; big(x + cos(e.a) * s - sin(e.a) * o, y + sin(e.a) * s + cos(e.a) * o, r, d); } };
+  if (e.k === 'nuke') { if (!S.B.some(b => b.p === p && b.k === 'super' && b.c >= 1)) { e.t = -1e6; EV.push({ e: 'nukeoff', p }); } else if (q === BOMB.warn * TPS) { e.t = -1e6; blast(x, y, p); } return; } // knock out the launcher in time and nothing falls
   if (e.k === 'strike') lane(40, 6, 4, 6.6, 0, 2, 170);
   if (e.k === 'carpet') lane(40, 16, 3, 15, 3, 2.4, 210);
   if (e.k === 'barrage' && q >= 40 && q <= 160 && q % 8 === 0) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 5; big(x + cos(a) * r, y + sin(a) * r, 2.2, 210); }

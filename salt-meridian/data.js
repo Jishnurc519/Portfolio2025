@@ -3,8 +3,8 @@ let N = 72; const TPS = 20;
 
 const FACTIONS = [
   { id: 'tern', name: 'Tern Compact', color: 0x3d7fd8, css: '#4f8fe0', line: 'Hover armour, beams and the best air force on the salt.', mod: { sight: 1.2, cost: .93, hp: 1.06 }, unique: 'lancer' },
-  { id: 'kiln', name: 'Kiln Union', color: 0xd42a14, css: '#e0341c', line: 'Thick plate, fire and big guns. Slow, and hard to stop.', mod: { vehHp: 1.15, vehSpd: .94 }, unique: 'anvil' },
-  { id: 'drift', name: 'The Drift', color: 0x8a44d0, css: '#9a5ae0', line: 'Stealth, speed and rockets. Never where you left them.', mod: { spd: 1.13, cost: .94, hp: .93 }, unique: 'hornet' },
+  { id: 'kiln', name: 'Kiln Union', color: 0xd42a14, css: '#e0341c', line: 'Thick plate, fire and big guns. Slow and hard to stop.', mod: { vehHp: 1.15, vehSpd: .94 }, unique: 'anvil' },
+  { id: 'drift', name: 'The Drift', color: 0x8a44d0, css: '#9a5ae0', line: 'Stealth, speed and rockets. They hit you and leave.', mod: { spd: 1.13, cost: .94, hp: .93 }, unique: 'hornet' },
 ];
 
 // Shared shape of each battlefield role. Every side builds its own units on top.
@@ -27,59 +27,108 @@ const ROLES = {
 const UNITS = {}; const ROLE = [{}, {}, {}];
 const unit = (k, f, role, n, d, o, say) => { UNITS[k] = { ...ROLES[role], ...o, role, only: f, n, d, say }; ROLE[f][role] = k; };
 // --- Tern Compact
-unit('warden', 0, 'rifle', 'Wardens', 'Steady rifle squad', {}, ['Wardens. Watch is ours.', 'Copy, walking.', 'Clear lanes, short bursts.']);
-unit('skylance', 0, 'rocket', 'Skylance team', 'Guided shots at armour and aircraft', { r: 6.8 }, ['Lance team, tone is good.', 'Give us something with an engine.', 'Tracking.']);
-unit('surveyor', 0, 'eng', 'Surveyors', 'Capture wells, masts and enemy buildings', {}, ['Survey crew. We brought the paperwork.', 'We will have it signed over.', 'Mind the glass.']);
-unit('marksman', 0, 'spec', 'Marksman', 'Hidden while still. Drops infantry from afar', { r: 9.5, dmg: 45, cd: 2.4, w: 'snipe', sta: 1, sight: 10.5 }, ['Breathing.', 'I see them. They do not see me.', 'One each.']);
-unit('plover', 0, 'scout', 'Plover', 'Quick eyes that spot hidden units', {}, ['Plover, wheels light.', 'Eyes out front.', 'Already gone.']);
-unit('eider', 0, 'apc', 'Eider carrier', 'Hover carrier for five squads, crosses brine', { hov: 1, spd: 2.9, hp: 300 }, ['Eider, ramp is down.', 'Room for five.', 'Skirts up, over the water.']);
-unit('heron', 0, 'tank', 'Heron', 'Hover tank that crosses brine', { hov: 1, hp: 365, spd: 2.6, cost: 670 }, ['Heron, floating.', 'Water is just flat ground.', 'Gliding in.']);
-unit('gannet', 0, 'flak', 'Gannet', 'Long-reach air defence', { r: 8.4 }, ['Gannet, sky is mine.', 'Barrels warm.', 'Nothing flies.']);
-unit('teal', 0, 'support', 'Repair skiff', 'Mends vehicles nearby', { hov: 1 }, ['Skiff here. Who broke what?', 'Patch and go.', 'Hold still.']);
-unit('longline', 0, 'howitzer', 'Longline', 'Precise rocket artillery', { r: 12.5, dmg: 70, splash: 1.3 }, ['Longline. Grid, please.', 'Solution set.', 'It will land where I said.']);
-unit('lancer', 0, 'heavy', 'Beam lancer', 'Long beam that burns armour', { cost: 1350, hp: 430, spd: 2.1, r: 7.6, dmg: 105, cd: 2.8, w: 'beam' }, ['Lancer, capacitors full.', 'Look away from the light.', 'Cutting.']);
-unit('kestrel', 0, 'gunship', 'Kestrel', 'Fast, sharp gunship', { cost: 900, hp: 270 }, ['Kestrel on station.', 'Rolling in.', 'Good air today.']);
-unit('albatross', 0, 'bomber', 'Albatross', 'Heavy bomber for buildings', { hp: 340 }, ['Albatross, bay is heavy.', 'Flying straight and level.', 'Doors open.']);
-unit('pelican', 0, 'lift', 'Pelican lift', 'Flies eight squads anywhere', {}, ['Pelican, seats up, belts on.', 'Dust in thirty.', 'Mind the rotor.']);
+unit('warden', 0, 'rifle', 'Wardens', "Rifle squad. Good against infantry", {}, ["Ready.", "On our way.", "Copy that."]);
+unit('skylance', 0, 'rocket', 'Skylance team', "Rocket team. Hits tanks and aircraft", { r: 6.8 }, ["Rockets ready.", "Moving up.", "Got a target?"]);
+unit('surveyor', 0, 'eng', 'Surveyors', "Captures wells and buildings. No weapon", {}, ["What are we taking?", "On our way.", "Six seconds, cover us."]);
+unit('marksman', 0, 'spec', 'Marksman', "Sniper. Kills infantry from far away", { r: 9.5, dmg: 45, cd: 2.4, w: 'snipe', sta: 1, sight: 10.5 }, ["I can see him from here. Say when.", "I've been lying in this puddle since four. I'm fine. It's fine.", "I used to count geese. You get good at waiting."]);
+unit('plover', 0, 'scout', 'Plover', "Scout. Finds hidden units", {}, null);
+unit('eider', 0, 'apc', 'Eider carrier', "Carries 5 squads. Crosses water", { hov: 1, spd: 2.9, hp: 300 }, null);
+unit('heron', 0, 'tank', 'Heron', "Hover tank. Crosses water", { hov: 1, hp: 365, spd: 2.6, cost: 670 }, null);
+unit('gannet', 0, 'flak', 'Gannet', "Anti-aircraft gun. Longest reach", { r: 8.4 }, null);
+unit('teal', 0, 'support', 'Repair skiff', "Repairs vehicles nearby. No weapon", { hov: 1 }, null);
+unit('longline', 0, 'howitzer', 'Longline', "Artillery. Very long range", { r: 12.5, dmg: 70, splash: 1.3 }, null);
+unit('lancer', 0, 'heavy', 'Beam lancer', "Heavy beam tank. Best against tanks", { cost: 1350, hp: 430, spd: 2.1, r: 7.6, dmg: 105, cd: 2.8, w: 'beam' }, null);
+unit('kestrel', 0, 'gunship', 'Kestrel', "Helicopter gunship. Kills vehicles", { cost: 900, hp: 270 }, null);
+unit('albatross', 0, 'bomber', 'Albatross', "Bomber. Destroys buildings", { hp: 340 }, null);
+unit('pelican', 0, 'lift', 'Pelican lift', "Flies 8 squads anywhere", {}, null);
 // --- Kiln Union
-unit('stoker', 1, 'rifle', 'Stokers', 'Cheap, stubborn riflemen', { cost: 95, hp: 85, spd: 1.5 }, ['Shift is on.', 'We walk. We win.', 'Boots down, heads down.']);
-unit('breaker', 1, 'rocket', 'Breakers', 'Shoulder guns that crack plate', { dmg: 40, r: 5.6, cd: 2.4 }, ['Breakers. Point at the wall.', 'It will come apart.', 'Loading the big one.']);
-unit('foreman', 1, 'eng', 'Foremen', 'Capture wells, masts and enemy buildings', { hp: 90 }, ['Foreman. Who is in charge here? Me.', 'New management.', 'Bring a clipboard.']);
-unit('furnace', 1, 'spec', 'Furnace crew', 'Flames that empty bunkers and trenches', { r: 2.8, dmg: 11, cd: .25, w: 'fire', hp: 130, cost: 420 }, ['Pilot light is lit.', 'Warm work.', 'Stand back. Further.']);
-unit('cinder', 1, 'scout', 'Cinder car', 'Armoured scout that spots hidden units', { hp: 210, spd: 3.1 }, ['Cinder car, coal is hot.', 'Going for a look.', 'Seen worse roads.']);
-unit('kettle', 1, 'apc', 'Kettle', 'Squads inside can shoot out', { hp: 460, spd: 2.2, fin: 1, cost: 620 }, ['Kettle is boiling.', 'Everyone in. Elbows in.', 'Windows open, guns out.']);
-unit('hammer', 1, 'tank', 'Hammer', 'Slab-sided battle tank', { hp: 430, dmg: 50, cd: 2, spd: 2 }, ['Hammer, standing by.', 'Forward. It is the only gear.', 'Everything is a nail.']);
-unit('clinker', 1, 'flak', 'Clinker', 'Quad guns on tracks', { hp: 290, spd: 2.2 }, ['Clinker. Loud and proud.', 'Fill the sky.', 'Four barrels, no waiting.']);
-unit('tinker', 1, 'support', 'Tinker truck', 'Mends vehicles nearby', { hp: 280 }, ['Tinker truck, mind the welds.', 'It is not broken, it is resting.', 'Pass the big spanner.']);
-unit('bellows', 1, 'howitzer', 'Bellows', 'Crushing siege howitzer', { dmg: 100, cd: 4.6, splash: 2.1 }, ['Bellows, tube is clean.', 'Cover your ears.', 'Weather report: iron.']);
-unit('anvil', 1, 'heavy', 'Anvil', 'Twin-gun siege tank', { cost: 1650, t: 23, hp: 900, spd: 1.5, r: 6.2, dmg: 95, cd: 2, splash: .9 }, ['Anvil is moving. Eventually.', 'They can hear us coming. Good.', 'Both barrels.']);
-unit('magpie', 1, 'gunship', 'Magpie', 'Tough, simple gunship', { hp: 320, spd: 3.2, cost: 1100 }, ['Magpie. She rattles, she flies.', 'Do not ask about the bolts.', 'Coming round.']);
-unit('smelter', 1, 'bomber', 'Smelter', 'Drops fire over a wide patch', { dmg: 150, splash: 2.8, hp: 380, spd: 3 }, ['Smelter, belly full of fire.', 'Low and slow.', 'Lights out down there.']);
-unit('crane', 1, 'lift', 'Crane lift', 'Flies eight squads anywhere', { hp: 420, spd: 3.2 }, ['Crane lift, freight aboard.', 'No refunds.', 'Setting down hard.']);
+unit('stoker', 1, 'rifle', 'Stokers', "Cheap rifle squad. Slow but tough", { cost: 95, hp: 85, spd: 1.5 }, ["Ready.", "Yep, moving.", "Where to?"]);
+unit('breaker', 1, 'rocket', 'Breakers', "Rocket team. Hits hard, short range", { dmg: 40, r: 5.6, cd: 2.4 }, ["Loaded.", "Moving.", "Get us closer."]);
+unit('foreman', 1, 'eng', 'Foremen', "Captures wells and buildings. No weapon", { hp: 90 }, ["Which building?", "Going in.", "Keep them off us."]);
+unit('furnace', 1, 'spec', 'Furnace crew', "Flamethrowers. Clears infantry and buildings", { r: 2.8, dmg: 11, cd: .25, w: 'fire', hp: 130, cost: 420 }, ["Get me close. I can't do anything from here.", "Last lad on this crew lasted a week. I've done two years.", "You don't get used to the smell. People say you do."]);
+unit('cinder', 1, 'scout', 'Cinder car', "Armoured scout. Finds hidden units", { hp: 210, spd: 3.1 }, null);
+unit('kettle', 1, 'apc', 'Kettle', "Carries 5 squads who can shoot out", { hp: 460, spd: 2.2, fin: 1, cost: 620 }, null);
+unit('hammer', 1, 'tank', 'Hammer', "Main tank. Tough and hits hard", { hp: 430, dmg: 50, cd: 2, spd: 2 }, null);
+unit('clinker', 1, 'flak', 'Clinker', "Anti-aircraft gun", { hp: 290, spd: 2.2 }, null);
+unit('tinker', 1, 'support', 'Tinker truck', "Repairs vehicles nearby. No weapon", { hp: 280 }, null);
+unit('bellows', 1, 'howitzer', 'Bellows', "Artillery. Biggest shells", { dmg: 100, cd: 4.6, splash: 2.1 }, null);
+unit('anvil', 1, 'heavy', 'Anvil', "Heaviest tank. Very slow", { cost: 1650, t: 23, hp: 900, spd: 1.5, r: 6.2, dmg: 95, cd: 2, splash: .9 }, null);
+unit('magpie', 1, 'gunship', 'Magpie', "Tough helicopter gunship", { hp: 320, spd: 3.2, cost: 1100 }, null);
+unit('smelter', 1, 'bomber', 'Smelter', "Bomber. Burns a wide area", { dmg: 150, splash: 2.8, hp: 380, spd: 3 }, null);
+unit('crane', 1, 'lift', 'Crane lift', "Flies 8 squads anywhere. Tough", { hp: 420, spd: 3.2 }, null);
 // --- The Drift
-unit('walker', 2, 'rifle', 'Walkers', 'Quick, cheap rifles', { hp: 70, spd: 1.9 }, ['Walking.', 'The salt knows us.', 'Tread where I tread.']);
-unit('needler', 2, 'rocket', 'Needlers', 'Light rockets, fast reload', { dmg: 24, cd: 1.4 }, ['Needle threaded.', 'In and out.', 'Find the soft part.']);
-unit('talker', 2, 'eng', 'Talkers', 'Capture wells, masts and enemy buildings. Hidden', { st: 1, cost: 500 }, ['Let me talk to them.', 'Everybody has a price.', 'Smile. Hands where they can see.']);
-unit('sapper', 2, 'spec', 'Sappers', 'Hidden charges that gut buildings', { st: 1, r: 1.7, dmg: 210, cd: 5, w: 'sap', hp: 80, cost: 450 }, ['Nobody saw us.', 'Quiet hands.', 'Fuse is short. So is the plan.']);
-unit('skink', 2, 'scout', 'Skink', 'The fastest thing on wheels, spots hidden units', { spd: 4.1, hp: 130 }, ['Skink! Hang on!', 'Dust is the disguise.', 'Try to keep up.']);
-unit('caravan', 2, 'apc', 'Caravan', 'Hidden carrier for six squads', { st: 1, cap: 6, r: 0, dmg: 0, w: 'none', hp: 280 }, ['Just a caravan. Nothing to see.', 'Six in the back, all family.', 'Rolling quiet.']);
-unit('jackal', 2, 'tank', 'Jackal', 'Light tank that hits and runs', { hp: 310, spd: 2.7, cost: 560, dmg: 40, cd: 1.6 }, ['Jackal, teeth out.', 'Bite and gone.', 'Circle them.']);
-unit('dustdevil', 2, 'flak', 'Dust devil', 'Fast gun truck', { spd: 3.1, hp: 200 }, ['Devil is spinning.', 'Shake the sky.', 'Look up. Now duck.']);
-unit('mirage', 2, 'support', 'Mirage', 'Hidden tank hunter', { heal: 0, st: 1, cost: 850, t: 13, hp: 260, spd: 2.7, r: 6.4, dmg: 58, cd: 2.4, w: 'at' }, ['You did not see me.', 'Heat haze, that is all.', 'Behind them already.']);
-unit('longthrow', 2, 'howitzer', 'Long throw', 'Quick artillery that relocates', { spd: 2.2, dmg: 62, cd: 3.2, r: 10.8 }, ['Long throw. Pick a horizon.', 'Shoot, then move.', 'Gone before it lands.']);
-unit('hornet', 2, 'heavy', 'Hornet rack', 'Six-rocket salvo', { cost: 1250, t: 17, hp: 280, spd: 2.8, r: 9, dmg: 22, cd: 3.5, salvo: 6, w: 'at', splash: .8 }, ['Hornets are restless.', 'Kick the nest.', 'All six.']);
-unit('wasp', 2, 'gunship', 'Wasp', 'Light, cheap gunship', { cost: 800, hp: 190, spd: 4.4, dmg: 24, cd: .9 }, ['Wasp, buzzing.', 'Sting and swing.', 'Too low? No such thing.']);
-unit('nightjar', 2, 'bomber', 'Nightjar', 'Hidden raider bomber', { st: 1, dmg: 130, hp: 220, cost: 1550 }, ['Nightjar. Lights off.', 'They will hear it after.', 'Quiet wings.']);
-unit('swift', 2, 'lift', 'Swift lift', 'Fast flight for eight squads', { spd: 4.8, hp: 260 }, ['Swift lift, feet inside.', 'Wheels never touch.', 'Jump when I say.']);
-UNITS.hauler = { n: 'Hauler', cost: 420, t: 8, hp: 320, spd: 2.2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'depot', role: 'hauler', d: 'Brings lithium home', say: ['Tank is empty. Pointing at a bed.', 'Salt in, salt out.', 'Is somebody shooting? Is that shooting?'] };
+unit('walker', 2, 'rifle', 'Walkers', "Rifle squad. Quick and cheap", { hp: 70, spd: 1.9 }, ["Yeah?", "Going.", "On it."]);
+unit('needler', 2, 'rocket', 'Needlers', "Rocket team. Reloads fast", { dmg: 24, cd: 1.4 }, ["Ready to fire.", "Moving.", "Find us a tank."]);
+unit('talker', 2, 'eng', 'Talkers', "Hidden. Captures wells and buildings", { st: 1, cost: 500 }, ["Who am I talking to?", "Going in quietly.", "Six seconds, that's all I need."]);
+unit('sapper', 2, 'spec', 'Sappers', "Hidden. Blows up buildings", { st: 1, r: 1.7, dmg: 210, cd: 5, w: 'sap', hp: 80, cost: 450 }, ["I'll need about a minute and nobody shooting at me.", "Red wire goes to... hang on. Yeah. Red wire.", "My mum thinks I dig wells."]);
+unit('skink', 2, 'scout', 'Skink', "Fastest scout. Finds hidden units", { spd: 4.1, hp: 130 }, null);
+unit('caravan', 2, 'apc', 'Caravan', "Hidden. Carries 6 squads. No weapon", { st: 1, cap: 6, r: 0, dmg: 0, w: 'none', hp: 280 }, null);
+unit('jackal', 2, 'tank', 'Jackal', "Light tank. Fast and cheap", { hp: 310, spd: 2.7, cost: 560, dmg: 40, cd: 1.6 }, null);
+unit('dustdevil', 2, 'flak', 'Dust devil', "Fast anti-aircraft truck", { spd: 3.1, hp: 200 }, null);
+unit('mirage', 2, 'support', 'Mirage', "Hidden tank hunter", { heal: 0, st: 1, cost: 850, t: 13, hp: 260, spd: 2.7, r: 6.4, dmg: 58, cd: 2.4, w: 'at' }, null);
+unit('longthrow', 2, 'howitzer', 'Long throw', "Artillery. Moves quickly", { spd: 2.2, dmg: 62, cd: 3.2, r: 10.8 }, null);
+unit('hornet', 2, 'heavy', 'Hornet rack', "Fires 6 rockets at once", { cost: 1250, t: 17, hp: 280, spd: 2.8, r: 9, dmg: 22, cd: 3.5, salvo: 6, w: 'at', splash: .8 }, null);
+unit('wasp', 2, 'gunship', 'Wasp', "Light helicopter. Fast and cheap", { cost: 800, hp: 190, spd: 4.4, dmg: 24, cd: .9 }, null);
+unit('nightjar', 2, 'bomber', 'Nightjar', "Hidden bomber", { st: 1, dmg: 130, hp: 220, cost: 1550 }, null);
+unit('swift', 2, 'lift', 'Swift lift', "Flies 8 squads. Fastest lift", { spd: 4.8, hp: 260 }, null);
+UNITS.hauler = { n: 'Hauler', cost: 420, t: 8, hp: 320, spd: 2.2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'depot', role: 'hauler', d: "Collects lithium" };
 // The four that nobody ordered. You meet them in the war. Beat one and you may field it
 const BOSS = { eye: 'k6', nine: 't7', ferry: 'm5', bell: 'd7' };
 const boss = (k, n, d, o, say) => { UNITS[k] = { cost: 5200, t: 55, c: 'veh', from: 'factory', lab: 1, boss: 1, hov: 1, role: 'boss', sight: 10, det: 6, n, d, say, ...o }; };
-boss('eye', 'The Eye', 'Walks on three legs. Burns a line through whatever it looks at', { hp: 4600, spd: 1.2, r: 9.5, dmg: 190, cd: 3, w: 'beam', splash: .8 }, ['It has turned round.', 'It is looking.', 'Do not stand in front of it.']);
-boss('nine', 'Number Nine', 'A furnace that got up. Slow, and very hard to put out', { hp: 7200, spd: .85, r: 6.8, dmg: 120, cd: 1.8, w: 'gun', splash: 1.4 }, ['Nine is walking.', 'It is still lit.', 'Mind the door.']);
-boss('ferry', 'The Late Ferry', 'A boat on legs. Ten rockets at a time', { hp: 4400, spd: 2, r: 9, dmg: 26, cd: 3.6, salvo: 10, w: 'at', splash: .9 }, ['Bell, twice.', 'Casting off.', 'All aboard, it says.']);
-boss('bell', 'Low Water', 'It knocks every four seconds. Everything near the knock breaks', { hp: 8200, spd: 1, r: 8.5, dmg: 150, cd: 4, w: 'art', splash: 2.6, cost: 6500 }, ['...', '...', '...']);
-UNITS.truck = { n: 'Relief truck', cost: 300, t: 9, hp: 420, spd: 2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'none', role: 'truck', only: -1, d: 'Keep it alive', say: ['Relief column. Please stay close.', 'We are not armoured, you know.', 'Following you.'] };
+boss('eye', 'The Eye', "Walking mirror. Burns tanks and buildings", { hp: 4600, spd: 1.2, r: 9.5, dmg: 190, cd: 3, w: 'beam', splash: .8 }, ["It's warming up. Please don't stand in front of it, I'm serious.", "I've got it pointing the right way this time. I think.", "It does stop. There's a switch. I'd have to climb up."]);
+boss('nine', 'Number Nine', "Walking furnace. The toughest unit", { hp: 7200, spd: .85, r: 6.8, dmg: 120, cd: 1.8, w: 'gun', splash: 1.4 }, ["Come on, old girl. One leg, then the other.", "WHAT? I CAN'T HEAR YOU OVER HER!", "She was making saucepans last year. Look at her now."]);
+boss('ferry', 'The Late Ferry', "Walking ferry. Fires 10 rockets", { hp: 4400, spd: 2, r: 9, dmg: 26, cd: 3.6, salvo: 10, w: 'at', splash: .9 }, ["Okay, it's walking. It's actually walking. How do I stop it?", "Everyone hold on to something, she leans to the left!", "Sabe says his dad would be furious. I think he'd love it."]);
+boss('bell', 'Low Water', "Walking sea pump. Smashes buildings", { hp: 8200, spd: 1, r: 8.5, dmg: 150, cd: 4, w: 'art', splash: 2.6, cost: 6500 }, ["Keep back from it, all of you. It doesn't know whose side it's on.", "My dad heard that thing start up the day the sea went.", "It goes every four seconds. Move in between."]);
+UNITS.truck = { n: 'Relief truck', cost: 300, t: 9, hp: 420, spd: 2, r: 0, dmg: 0, cd: 1, w: 'none', c: 'veh', from: 'none', role: 'truck', only: -1, d: "Medicine truck. Keep it alive" };
+// what each one is for, in plain words. Squads and specialists speak. Vehicles and aircraft do not, the big four have somebody shouting from the cab
+UNITS.warden.use = "A basic rifle squad. Use them to kill enemy infantry and hold ground. When idle they collect lithium from wrecks. Tanks beat them easily.";
+UNITS.skylance.use = "Fires guided rockets at tanks and aircraft, from further away than other rocket teams. Keep riflemen in front, because infantry kills them fast. When idle they lay mines.";
+UNITS.surveyor.use = "Captures wells, masts and enemy buildings by standing next to them for six seconds. They can't fight, so send someone with them. When idle they look for the next thing to capture.";
+UNITS.marksman.use = "Shoots infantry from very far away and can't be seen while standing still. Almost useless against tanks and buildings. Put them in an empty block or on the edge of a fight.";
+UNITS.plover.use = "Fast, sees a long way and finds hidden units. Bring one whenever you fight the Drift. Its gun is weak.";
+UNITS.eider.use = "Carries five squads and drives over water. Use it to land infantry somewhere the enemy isn't watching.";
+UNITS.heron.use = "Your main tank. It drives over water, so you can attack from any side. Good against vehicles and buildings. It can't shoot aircraft.";
+UNITS.gannet.use = "Shoots down aircraft from further away than other flak. Also good against infantry. Weak against tanks.";
+UNITS.teal.use = "Slowly repairs any vehicle or aircraft close to it. It has no gun, so keep it behind your tanks.";
+UNITS.longline.use = "Fires rockets from very far away. Use it to destroy turrets and buildings. It can't hit anything close to it or in the air, so guard it.";
+UNITS.lancer.use = "Burns through tanks with a long beam. It's slow to recharge and not very tough, so keep it behind other tanks.";
+UNITS.kestrel.use = "Flies over anything and is very good at killing vehicles. Keep it away from flak and air towers.";
+UNITS.albatross.use = "Drops bombs that wreck buildings. Destroy the air towers first or it won't make it back.";
+UNITS.pelican.use = "Picks up to eight squads and flies them anywhere on the map. It has no guns. Leave it at base and idle infantry climb in.";
+UNITS.stoker.use = "The cheapest squad, a bit slower and tougher than most. Send a lot of them at enemy infantry. When idle they collect lithium from wrecks.";
+UNITS.breaker.use = "Hits tanks and buildings harder than other rocket teams, but has to get closer and reloads slowly. Can also hit aircraft. When idle they lay mines.";
+UNITS.foreman.use = "Captures wells, masts and enemy buildings by standing next to them for six seconds. A bit tougher than the other sides' capture teams, but they still can't fight.";
+UNITS.furnace.use = "Burns infantry and buildings at very close range. The best way to clear out troops hiding in a building. They have to walk right up to the target, so put tanks in front.";
+UNITS.cinder.use = "Finds hidden units and sees a long way. Slower than other scouts, but it can take more hits.";
+UNITS.kettle.use = "Carries five squads, and they can shoot from inside. Fill it with rocket teams and drive it into tanks.";
+UNITS.hammer.use = "Your main tank. Slower than the others, but it takes more damage and hits harder. It can't shoot aircraft, so bring a Clinker.";
+UNITS.clinker.use = "Shoots down aircraft and cuts through infantry. Weak against tanks. Keep one or two with your army.";
+UNITS.tinker.use = "Slowly repairs any vehicle or aircraft close to it. Keep a couple behind your tanks.";
+UNITS.bellows.use = "Fires heavy shells that flatten turrets and buildings. Very slow to reload, and it can't hit anything close to it or in the air.";
+UNITS.anvil.use = "The toughest tank in the game, with two guns. Good for breaking through a defended base. It's very slow and can't shoot aircraft, so give it an escort.";
+UNITS.magpie.use = "A gunship that can take more hits than the others but flies slower. Good against vehicles. Still weak against flak.";
+UNITS.smelter.use = "Drops fire over a wide area. Good against a group of buildings. Destroy the air towers first.";
+UNITS.crane.use = "Flies eight squads anywhere. Slower than the other lifts, but harder to shoot down. No guns.";
+UNITS.walker.use = "A cheap rifle squad that moves fast and dies fast. Use them to hit infantry and grab lithium from wrecks.";
+UNITS.needler.use = "Each rocket is weaker, but they fire quickly. Good against tanks and aircraft. Keep them away from infantry. When idle they lay mines.";
+UNITS.talker.use = "Captures wells, masts and enemy buildings in six seconds. The enemy can't see them unless someone gets close. They have no weapon.";
+UNITS.sapper.use = "Sneaks up to a building and blows it up. The enemy can't see them unless someone gets close. When idle they go and find a target by themselves. Weak against infantry.";
+UNITS.skink.use = "The fastest vehicle in the game. Use it to explore and find hidden units. One good hit destroys it.";
+UNITS.caravan.use = "Carries six squads without being seen. Use it to sneak infantry into the enemy's base.";
+UNITS.jackal.use = "Your main tank. Quicker and cheaper than the others, but not as tough. Hit haulers and lone buildings, then drive away.";
+UNITS.dustdevil.use = "Shoots down aircraft and hits infantry. Fast enough to keep up with a raid. Weak against tanks.";
+UNITS.mirage.use = "Waits unseen and fires rockets at tanks and aircraft. Firing gives it away for a few seconds, so shoot and move back.";
+UNITS.longthrow.use = "Destroys turrets and buildings from a distance. Shorter range than the others, but it's faster, so fire and move. It can't hit close targets or aircraft.";
+UNITS.hornet.use = "Fires six rockets at tanks and aircraft from long range. Very easy to destroy, so keep it at the back.";
+UNITS.wasp.use = "The fastest and cheapest gunship. Send several to kill haulers and vehicles. Flak destroys it quickly.";
+UNITS.nightjar.use = "A bomber the enemy can't see until it drops. Use it on power plants and laboratories.";
+UNITS.swift.use = "Flies eight squads anywhere, faster than the other lifts. Easy to shoot down and has no guns.";
+UNITS.hauler.use = "Collects lithium and brings it to your depot by itself. It only works inside the ring around a Command. Protect it, because it's how you earn money.";
+UNITS.truck.use = "Carries medicine. It can't fight. Drive it to the green ring.";
+UNITS.eye.use = "Rook's mirror on three legs. Burns tanks and buildings from very far away. It can't hit aircraft, and it's slow, so protect it from gunships.";
+UNITS.nine.use = "A blast furnace with two big guns. Extremely tough and very slow. Walk it at the enemy base and let it take the hits. It can't shoot aircraft.";
+UNITS.ferry.use = "An old ferry on eight legs. Fires ten rockets at vehicles, buildings or aircraft. The fastest of the big machines.";
+UNITS.bell.use = "The old sea pump. It smashes the ground every four seconds and breaks everything close by, especially buildings. It can't hit aircraft.";
 
 const BUILDS = {
   hq:      { n: 'Command', cost: 2200, t: 28, hp: 2600, s: 3, pw: 4, sight: 10, d: 'A new base. Take a squad to the spot first' },
@@ -164,6 +213,7 @@ const POWERS = {
   burn:    { n: 'Firewall', star: 3, cd: 210, d: 'Sets a wide patch alight for 10 seconds', r: 5, ai: 'hit' },
   cloak:   { n: 'Heat haze', star: 1, cd: 120, d: 'Your units in a circle vanish for 20 seconds', r: 5, ai: 'mend' },
   ambush:  { n: 'Ambush', star: 2, cd: 170, d: 'Six squads rise out of the ground anywhere explored', r: 2, ai: '' },
+  nuke:    { n: 'The bomb', star: 0, cd: 1e8, d: 'Kills everything in a huge circle, yours too. One per battle', get r() { return nukeR(); }, ai: '' },
   super:   { n: 'Superweapon', star: 0, cd: 240, d: '', r: 6.5, ai: 'hit' },
 };
 const FPOW = [['sweep', 'strike', 'mend', 'drop', 'emp', 'carpet'], ['levy', 'strike', 'mend', 'barrage', 'drive', 'armour', 'burn'], ['sweep', 'cloak', 'levy', 'ambush', 'barrage', 'emp', 'drive']];
@@ -195,16 +245,16 @@ const COMMANDERS = [
 
 // Shapes are mirrored through the centre, so both corners play the same.
 const MAPS = {
-  flats:  { n: 'Open flats', d: 'Hard, level ground from edge to edge. Nowhere to hide, so the tanks decide it.', rocks: [[26,20,4,3],[34,33,3,5],[12,34,4,2],[50,12,3,4],[44,24,2,2]], pools: [[22,46,4,3]], fields: [[17,58],[6,48],[30,60],[24,30],[8,20]], start: [9,62], civ: [['well',28,42],['block',20,32]] },
-  causeway:{ n: 'Causeway', d: 'A drowned plain with three roads across it. Whoever holds the middle island holds the war.', rocks: [[14,38,3,3],[45,8,3,3],[30,14,2,3]], pools: [[22,24,7,6],[33,40,6,5],[8,28,4,3]], fields: [[18,58],[5,50],[30,62],[14,14],[35,29]], start: [9,62], civ: [['well',24,34],['mast',36,46]] },
-  canyon: { n: 'Red canyon', d: 'A wall of red rock, split by one winding gorge and two slots barely a truck wide.', rocks: [[20,44,8,2],[30,52,2,5],[8,36,5,2],[32,30,6,2],[14,22,3,5],[48,20,5,2]], pools: [[40,10,3,2]], fields: [[18,60],[5,50],[34,63],[22,34],[6,14]], start: [9,62], civ: [['clinic',25,38]] },
-  oldtown:{ n: 'Old town', d: 'Streets, corners and empty flats. Infantry in the windows beat armour in the road.', size: 84, bio: 'ash', rocks: [[20,30,3,4],[52,14,4,2]], pools: [[14,46,3,2]], fields: [[20,70],[6,58],[36,74],[30,30],[10,24]], start: [10,73], civ: [['block',34,42],['block',38,42],['block',34,47],['block',38,50],['block',28,52],['block',24,40],['block',36,40],['block',36,44],['block',38,47],['block',40,50],['block',30,52],['block',28,54],['block',22,42],['block',24,46],['clinic',30,46],['mast',41,38]] },
-  basin:  { n: 'Broken basin', d: 'A great crater with four ways in. The richest beds are on the floor, and the floor is thin.', size: 84, bio: 'dune', rocks: [[42,20,3,8],[24,48,7,2],[14,38,3,3],[60,34,3,2]], pools: [], fields: [[20,72],[6,58],[36,76],[30,34],[8,22],[42,42]], start: [10,73], civ: [['well',22,56],['well',34,54],['block',37,37]] },
-  glass:  { n: 'Glass field', d: 'Something very hot landed here. The ground is glass around the crater, and it cracks under tracks.', size: 84, bio: 'ash', rocks: [[30,22,2,2],[24,34,2,3],[36,48,3,2],[16,46,2,2],[48,28,2,2],[56,12,3,2]], pools: [[38,34,4,3]], fields: [[20,71],[7,58],[37,75],[28,42],[10,26]], start: [10,73], civ: [['well',26,58],['clinic',18,36]] },
-  spires: { n: 'The spires', d: 'A forest of stone needles. No straight lines, short sight, and ambushes everywhere.', size: 90, bio: 'dune', rocks: [[20,50,2,2],[26,42,2,3],[34,52,2,2],[40,40,3,2],[14,34,3,2],[30,28,2,2],[48,22,2,4],[60,16,2,2],[36,64,2,2],[24,20,3,2]], pools: [], fields: [[21,78],[7,64],[40,82],[32,36],[10,24]], start: [10,79], civ: [['mast',30,56],['block',22,34],['well',44,60]] },
-  crossing:{ n: 'Three crossings', d: 'One river, three fords, and a building watching each. Hover armour does not care.', size: 90, bio: 'marsh', rocks: [[12,40,4,2],[50,12,2,4]], pools: [[16,26,6,4],[32,38,5,4],[24,52,3,5],[45,26,4,4]], fields: [[20,79],[6,64],[40,83],[14,48],[36,20]], start: [10,79], civ: [['block',41,44],['well',28,66],['clinic',44,58]] },
-  terraces:{ n: 'Terraces', d: 'Old salt works cut in steps. The gaps never line up, so every push is a zigzag.', size: 90, bio: 'marsh', rocks: [[18,56,8,2],[34,44,9,2],[14,30,6,2],[48,18,8,2]], pools: [[30,24,5,3]], fields: [[21,79],[6,64],[40,82],[24,50],[10,20],[45,33]], start: [10,79], civ: [['well',38,62],['well',16,44],['block',44,50]] },
-  pass:   { n: 'Cold pass', d: 'Two mountains and one gate between them, with a fort gun in it. Goat tracks run round the ends.', size: 84, bio: 'frost', rocks: [[24,52,9,3],[34,28,8,4],[10,34,4,3]], pools: [[50,8,4,2]], fields: [[20,72],[6,58],[38,76],[32,40],[12,18]], start: [10,73], civ: [['block',40,44],['mast',36,36],['well',48,60]] },
-  icebed: { n: 'Frozen bed', d: 'A frozen lake. The short way is over the ice, and the ice remembers every tank.', size: 96, bio: 'frost', rocks: [[30,30,4,4],[20,50,3,3],[48,20,3,3],[40,58,3,2]], pools: [[34,46,6,3],[14,36,4,3]], fields: [[21,85],[7,70],[42,88],[30,62],[12,24],[48,48]], start: [10,85], civ: [['well',26,42],['clinic',46,66],['block',44,42]] },
-  capital:{ n: 'The old capital', d: 'The ministries, behind their wall. Four gates, wide avenues and a derrick on the parade ground.', size: 96, bio: 'ash', rocks: [[60,16,4,2],[18,44,3,3]], pools: [[36,30,5,2]], fields: [[21,85],[7,70],[42,88],[24,56],[12,26],[48,48]], start: [10,85], civ: [['block',36,52],['block',40,52],['block',36,57],['block',40,57],['block',30,44],['block',34,40],['block',38,52],['block',36,54],['block',40,54],['block',38,58],['block',32,44],['block',34,42],['block',30,48],['block',30,54],['clinic',44,60],['mast',47,54],['well',28,64]] },
+  flats:  { n: 'Open flats', d: 'Flat and open, with nowhere to hide. Good for tanks.', rocks: [[26,20,4,3],[34,33,3,5],[12,34,4,2],[50,12,3,4],[44,24,2,2]], pools: [[22,46,4,3]], fields: [[17,58],[6,48],[30,60],[24,30],[8,20]], start: [9,62], civ: [['well',28,42],['block',20,32]] },
+  causeway:{ n: 'Causeway', d: 'Three roads across shallow water. Try to hold the island in the middle.', rocks: [[14,38,3,3],[45,8,3,3],[30,14,2,3]], pools: [[22,24,7,6],[33,40,6,5],[8,28,4,3]], fields: [[18,58],[5,50],[30,62],[14,14],[35,29]], start: [9,62], civ: [['well',24,34],['mast',36,46]] },
+  canyon: { n: 'Red canyon', d: 'A wall of rock with one main road through it and two narrow gaps.', rocks: [[20,44,8,2],[30,52,2,5],[8,36,5,2],[32,30,6,2],[14,22,3,5],[48,20,5,2]], pools: [[40,10,3,2]], fields: [[18,60],[5,50],[34,63],[22,34],[6,14]], start: [9,62], civ: [['clinic',25,38]] },
+  oldtown:{ n: 'Old town', d: 'Streets and empty flats. Put infantry in the buildings, tanks struggle here.', size: 84, bio: 'ash', rocks: [[20,30,3,4],[52,14,4,2]], pools: [[14,46,3,2]], fields: [[20,70],[6,58],[36,74],[30,30],[10,24]], start: [10,73], civ: [['block',34,42],['block',38,42],['block',34,47],['block',38,50],['block',28,52],['block',24,40],['block',36,40],['block',36,44],['block',38,47],['block',40,50],['block',30,52],['block',28,54],['block',22,42],['block',24,46],['clinic',30,46],['mast',41,38]] },
+  basin:  { n: 'Broken basin', d: 'A big crater with four ways in. The best lithium is at the bottom, where the ground is thin.', size: 84, bio: 'dune', rocks: [[42,20,3,8],[24,48,7,2],[14,38,3,3],[60,34,3,2]], pools: [], fields: [[20,72],[6,58],[36,76],[30,34],[8,22],[42,42]], start: [10,73], civ: [['well',22,56],['well',34,54],['block',37,37]] },
+  glass:  { n: 'Glass field', d: 'A refinery burned down here. The ground turned to glass and breaks under tanks.', size: 84, bio: 'ash', rocks: [[30,22,2,2],[24,34,2,3],[36,48,3,2],[16,46,2,2],[48,28,2,2],[56,12,3,2]], pools: [[38,34,4,3]], fields: [[20,71],[7,58],[37,75],[28,42],[10,26]], start: [10,73], civ: [['well',26,58],['clinic',18,36]] },
+  spires: { n: 'The spires', d: 'Tall rock pillars everywhere. You can\u2019t see far, so expect ambushes.', size: 90, bio: 'dune', rocks: [[20,50,2,2],[26,42,2,3],[34,52,2,2],[40,40,3,2],[14,34,3,2],[30,28,2,2],[48,22,2,4],[60,16,2,2],[36,64,2,2],[24,20,3,2]], pools: [], fields: [[21,78],[7,64],[40,82],[32,36],[10,24]], start: [10,79], civ: [['mast',30,56],['block',22,34],['well',44,60]] },
+  crossing:{ n: 'Three crossings', d: 'One river with three crossings, each with a building next to it. Hover tanks can go anywhere.', size: 90, bio: 'marsh', rocks: [[12,40,4,2],[50,12,2,4]], pools: [[16,26,6,4],[32,38,5,4],[24,52,3,5],[45,26,4,4]], fields: [[20,79],[6,64],[40,83],[14,48],[36,20]], start: [10,79], civ: [['block',41,44],['well',28,66],['clinic',44,58]] },
+  terraces:{ n: 'Terraces', d: 'Old salt works cut into steps. The gaps don\u2019t line up, so attacks have to zigzag.', size: 90, bio: 'marsh', rocks: [[18,56,8,2],[34,44,9,2],[14,30,6,2],[48,18,8,2]], pools: [[30,24,5,3]], fields: [[21,79],[6,64],[40,82],[24,50],[10,20],[45,33]], start: [10,79], civ: [['well',38,62],['well',16,44],['block',44,50]] },
+  pass:   { n: 'Cold pass', d: 'Two mountains with one road between them and a fort gun on it. There are paths round the sides.', size: 84, bio: 'frost', rocks: [[24,52,9,3],[34,28,8,4],[10,34,4,3]], pools: [[50,8,4,2]], fields: [[20,72],[6,58],[38,76],[32,40],[12,18]], start: [10,73], civ: [['block',40,44],['mast',36,36],['well',48,60]] },
+  icebed: { n: 'Frozen bed', d: 'A frozen lake. The short way is over the ice, and heavy tanks break it.', size: 96, bio: 'frost', rocks: [[30,30,4,4],[20,50,3,3],[48,20,3,3],[40,58,3,2]], pools: [[34,46,6,3],[14,36,4,3]], fields: [[21,85],[7,70],[42,88],[30,62],[12,24],[48,48]], start: [10,85], civ: [['well',26,42],['clinic',46,66],['block',44,42]] },
+  capital:{ n: 'The old capital', d: 'The old government quarter. Four gates, wide roads and a derrick in the middle.', size: 96, bio: 'ash', rocks: [[60,16,4,2],[18,44,3,3]], pools: [[36,30,5,2]], fields: [[21,85],[7,70],[42,88],[24,56],[12,26],[48,48]], start: [10,85], civ: [['block',36,52],['block',40,52],['block',36,57],['block',40,57],['block',30,44],['block',34,40],['block',38,52],['block',36,54],['block',40,54],['block',38,58],['block',32,44],['block',34,42],['block',30,48],['block',30,54],['clinic',44,60],['mast',47,54],['well',28,64]] },
 };
